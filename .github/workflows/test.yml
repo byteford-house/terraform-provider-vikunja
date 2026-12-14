@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: Build, vet and unit tests
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
@@ -27,7 +27,7 @@ jobs:
 
   generate:
     name: Generated client is up to date
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
@@ -45,7 +45,7 @@ jobs:
   acceptance:
     name: Acceptance tests (throwaway Vikunja 2.8.0)
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
@@ -58,6 +58,8 @@ jobs:
           terraform_version: '1.17.*'
           terraform_wrapper: false
       - run: make testacc
-      - name: No container is left behind
+      # The runner is shared, so only look for the containers make testacc
+      # names (tfvikunja-acc-<pid>), not for every container on the host.
+      - name: No test container is left behind
         if: always()
-        run: test -z "$(docker ps -aq)" || { docker ps -a; exit 1; }
+        run: test -z "$(docker ps -aq --filter name=tfvikunja-acc-)" || { docker ps -a --filter name=tfvikunja-acc-; exit 1; }
