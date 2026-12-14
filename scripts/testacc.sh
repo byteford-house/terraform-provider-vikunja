@@ -37,6 +37,7 @@ docker run -d --name "$NAME" \
 	-e VIKUNJA_DATABASE_TYPE=sqlite \
 	-e VIKUNJA_DATABASE_PATH=memory \
 	-e VIKUNJA_FILES_BASEPATH=/tmp/vikunja-files \
+	-e VIKUNJA_RATELIMIT_NOAUTHLIMIT=10000 \
 	"$IMAGE" >/dev/null
 
 PORT="$(docker port "$NAME" 3456/tcp | head -n1 | sed 's/.*://')"
