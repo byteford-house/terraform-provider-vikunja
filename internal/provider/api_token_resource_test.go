@@ -96,8 +96,9 @@ func newFakeTokenAPI(t *testing.T) (*fakeTokenAPI, *client.ClientWithResponses) 
 		}
 		in := map[string]any{}
 		_ = json.NewDecoder(r.Body).Decode(&in)
-		if in["title"] == nil || in["title"] == "" {
-			writeErr(w, 400, "title is required")
+		if in["title"] == nil || in["title"] == "" || in["expires_at"] == nil || in["expires_at"] == "" {
+			// Vikunja validates both as required and answers 412 "Invalid Data".
+			writeErr(w, 412, "Invalid Data")
 			return
 		}
 		f.nextID++
@@ -136,7 +137,7 @@ func newFakeTokenAPI(t *testing.T) (*fakeTokenAPI, *client.ClientWithResponses) 
 
 func tokenPlan(extra map[string]any) map[string]any {
 	m := map[string]any{
-		"username": "bot", "password": "bot-secret-pw", "title": "ci",
+		"username": "bot", "password": "bot-secret-pw", "title": "ci", "expires_at": "2030-01-02T03:04:05Z",
 		"permissions": map[string][]string{"tasks": {"read_all", "update"}},
 	}
 	for k, v := range extra {
@@ -152,7 +153,7 @@ func TestAPITokenLifecycle(t *testing.T) {
 	// Three tokens, so that the third is on page 2 of the list.
 	h.mustCreate(h.object(tokenPlan(map[string]any{"title": "one"})))
 	h.mustCreate(h.object(tokenPlan(map[string]any{"title": "two"})))
-	state := h.mustCreate(h.object(tokenPlan(map[string]any{"expires_at": "2030-01-02T03:04:05Z"})))
+	state := h.mustCreate(h.object(tokenPlan(map[string]any{"expires_at": "2031-05-06T07:08:09Z"})))
 	eq(t, "id", h.attr(state, "id"), 3)
 	eq(t, "token", h.attr(state, "token"), "tk_bot_3_value")
 
@@ -163,7 +164,7 @@ func TestAPITokenLifecycle(t *testing.T) {
 	}
 	sent := f.tokens["bot"][3]
 	eq(t, "title sent", sent["title"], "ci")
-	eq(t, "expires_at sent", sent["expires_at"], "2030-01-02T03:04:05Z")
+	eq(t, "expires_at sent", sent["expires_at"], "2031-05-06T07:08:09Z")
 	perms := sent["permissions"].(map[string]any)["tasks"].([]any)
 	got := []string{fmt.Sprint(perms[0]), fmt.Sprint(perms[1])}
 	sort.Strings(got)
@@ -193,13 +194,12 @@ func TestAPITokenLifecycle(t *testing.T) {
 	}
 }
 
-func TestAPITokenWithoutExpiry(t *testing.T) {
-	f, c := newFakeTokenAPI(t)
+// Vikunja refuses a token without an expiry (HTTP 412), so the schema requires it.
+func TestAPITokenRequiresAnExpiry(t *testing.T) {
+	_, c := newFakeTokenAPI(t)
 	h := newHarness(t, NewAPITokenResource(), c)
-	state := h.mustCreate(h.object(tokenPlan(nil)))
-	eq(t, "expires_at in the state", h.attr(state, "expires_at"), nil)
-	if _, ok := f.tokens["bot"][1]["expires_at"]; ok {
-		t.Errorf("expires_at was sent: %v", f.tokens["bot"][1]["expires_at"])
+	if !h.schema.Attributes["expires_at"].IsRequired() {
+		t.Error("expires_at must be required")
 	}
 }
 
@@ -244,7 +244,7 @@ func TestAPITokenRejectedByTheAPI(t *testing.T) {
 	_, c := newFakeTokenAPI(t)
 	h := newHarness(t, NewAPITokenResource(), c)
 	_, errs := h.create(h.object(tokenPlan(map[string]any{"title": ""})))
-	if !strings.Contains(errs, "Creating API token failed") || !strings.Contains(errs, "HTTP 400") {
+	if !strings.Contains(errs, "Creating API token failed") || !strings.Contains(errs, "HTTP 412") {
 		t.Errorf("create error = %q", errs)
 	}
 }

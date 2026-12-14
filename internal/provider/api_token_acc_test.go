@@ -147,15 +147,16 @@ func TestAccAPITokenResource(t *testing.T) {
 	username, password := testAccRegisterUserWithPassword(t)
 	group, permission := testAccRoutePermission(t, http.MethodGet, apiPath+"/user")
 
-	config := func(title, extra string) string {
+	config := func(title, expires string) string {
 		return fmt.Sprintf(`
 resource "vikunja_api_token" "test" {
   username    = %q
   password    = %q
   title       = %q
   permissions = { %q = [%q] }
-%s}
-`, username, password, title, group, permission, extra)
+  expires_at  = %q
+}
+`, username, password, title, group, permission, expires)
 	}
 	var id, token, firstID, firstToken string
 	resource.Test(t, resource.TestCase{
@@ -167,7 +168,7 @@ resource "vikunja_api_token" "test" {
 		},
 		Steps: []resource.TestStep{
 			{
-				Config: config("tfacc token", ""),
+				Config: config("tfacc token", "2098-01-02T03:04:05Z"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet(name, "id"),
 					resource.TestCheckResourceAttr(name, "username", username),
@@ -183,14 +184,14 @@ resource "vikunja_api_token" "test" {
 			{
 				// The second plan shows no diff, although the API never shows
 				// the token again.
-				Config:   config("tfacc token", ""),
+				Config:   config("tfacc token", "2098-01-02T03:04:05Z"),
 				PlanOnly: true,
 			},
 			{
-				// Vikunja cannot change a token: a new title and an expiry
+				// Vikunja cannot change a token: a new title and expiry
 				// replace it. The first token is revoked.
 				PreConfig: func() { firstID, firstToken = id, token },
-				Config:    config("tfacc token 2", "  expires_at  = \"2099-12-31T23:59:59Z\"\n"),
+				Config:    config("tfacc token 2", "2099-12-31T23:59:59Z"),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr(name, "title", "tfacc token 2"),
 					resource.TestCheckResourceAttr(name, "expires_at", "2099-12-31T23:59:59Z"),
@@ -203,7 +204,7 @@ resource "vikunja_api_token" "test" {
 				),
 			},
 			{
-				Config:   config("tfacc token 2", "  expires_at  = \"2099-12-31T23:59:59Z\"\n"),
+				Config:   config("tfacc token 2", "2099-12-31T23:59:59Z"),
 				PlanOnly: true,
 			},
 		},

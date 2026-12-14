@@ -103,8 +103,8 @@ func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				PlanModifiers: []planmodifier.Map{mapplanmodifier.RequiresReplace()},
 			},
 			"expires_at": schema.StringAttribute{
-				Description:   "When the token expires, as an RFC 3339 timestamp. Without it the token does not expire.",
-				Optional:      true,
+				Description:   "When the token expires, as an RFC 3339 timestamp such as `2027-12-31T23:59:59Z`. Required: Vikunja refuses a token without an expiry, and a token stops working at that time.",
+				Required:      true,
 				Validators:    []validator.String{rfc3339{}},
 				PlanModifiers: replace,
 			},
@@ -190,12 +190,9 @@ func (r *apiTokenResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	title := plan.Title.ValueString()
+	expires := plan.ExpiresAt.ValueString()
 	perms := client.ModelsAPIPermissions(permissions)
-	body := client.ModelsAPIToken{Title: &title, Permissions: &perms}
-	if !plan.ExpiresAt.IsNull() {
-		expires := plan.ExpiresAt.ValueString()
-		body.ExpiresAt = &expires
-	}
+	body := client.ModelsAPIToken{Title: &title, Permissions: &perms, ExpiresAt: &expires}
 	out, err := uc.CreateAPITokenWithResponse(ctx, body)
 	if err != nil {
 		resp.Diagnostics.AddError("Creating API token failed", scrub(err.Error(), password))

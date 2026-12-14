@@ -237,7 +237,7 @@ resource "vikunja_api_token" "ci" {
     projects = ["read_all"]
   }
 
-  expires_at = "2027-12-31T23:59:59Z" # optional, RFC 3339; no expiry without it
+  expires_at = "2027-12-31T23:59:59Z" # RFC 3339, required by Vikunja
 }
 
 output "ci_token" {
@@ -249,6 +249,9 @@ output "ci_token" {
 - The user must be able to log in with a password: users made with
   `vikunja_user` or by registration can. Vikunja's built-in bot users cannot
   (they have an owner and no password) and are not supported.
+- Vikunja requires an expiry (`expires_at`) and rejects a token without one; the
+  token stops working at that time. Replacing an expired token is a change of
+  `expires_at` in the configuration.
 - Vikunja cannot change a token, so every change replaces it: a new token value,
   and the old token stops working.
 - Vikunja shows the token value only in the answer that creates the token. That
