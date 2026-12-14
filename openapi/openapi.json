@@ -2631,6 +2631,351 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/labels": {
+      "get": {
+        "description": "Returns all labels which are either created by the user or associated with a task the user has at least read-access to.",
+        "operationId": "listLabels",
+        "parameters": [
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search labels by label text.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.Label"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The labels"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all labels a user has access to",
+        "tags": [
+          "labels"
+        ]
+      },
+      "put": {
+        "description": "Creates a new label.",
+        "operationId": "createLabel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Label"
+              }
+            }
+          },
+          "description": "The label object",
+          "required": true,
+          "x-originalParamName": "label"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Label"
+                }
+              }
+            },
+            "description": "The created label object."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid label object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a label",
+        "tags": [
+          "labels"
+        ]
+      }
+    },
+    "/labels/{id}": {
+      "delete": {
+        "description": "Delete an existing label. The user needs to be the creator of the label to be able to do this.",
+        "operationId": "deleteLabel",
+        "parameters": [
+          {
+            "description": "Label ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Label"
+                }
+              }
+            },
+            "description": "The label was successfully deleted."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not allowed to delete the label."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Label not found."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Delete a label",
+        "tags": [
+          "labels"
+        ]
+      },
+      "get": {
+        "description": "Returns one label by its ID.",
+        "operationId": "getLabel",
+        "parameters": [
+          {
+            "description": "Label ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Label"
+                }
+              }
+            },
+            "description": "The label"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the label"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Label not found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Gets one label",
+        "tags": [
+          "labels"
+        ]
+      },
+      "post": {
+        "description": "Update an existing label. The user needs to be the creator of the label to be able to do this.",
+        "operationId": "updateLabel",
+        "parameters": [
+          {
+            "description": "Label ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Label"
+              }
+            }
+          },
+          "description": "The label object",
+          "required": true,
+          "x-originalParamName": "label"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Label"
+                }
+              }
+            },
+            "description": "The created label object."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid label object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not allowed to update the label."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Label not found."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Update a label",
+        "tags": [
+          "labels"
+        ]
+      }
+    },
     "/login": {
       "post": {
         "description": "Logs a user in. Returns a JWT-Token to authenticate further requests.",
@@ -3051,6 +3396,653 @@
           }
         ],
         "summary": "Updates a project",
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/projects/{id}/views/{view}/buckets": {
+      "get": {
+        "description": "Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.",
+        "operationId": "listBuckets",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project view ID",
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.Bucket"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The buckets"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all kanban buckets of a project",
+        "tags": [
+          "project"
+        ]
+      },
+      "put": {
+        "description": "Creates a new kanban bucket on a project.",
+        "operationId": "createBucket",
+        "parameters": [
+          {
+            "description": "Project Id",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project view ID",
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Bucket"
+              }
+            }
+          },
+          "description": "The bucket object",
+          "required": true,
+          "x-originalParamName": "bucket"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Bucket"
+                }
+              }
+            },
+            "description": "The created bucket object."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid bucket object provided."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a new bucket",
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/projects/{projectID}/views/{view}/buckets/{bucketID}": {
+      "delete": {
+        "description": "Deletes an existing kanban bucket and dissociates all of its task. It does not delete any tasks. You cannot delete the last bucket on a project.",
+        "operationId": "deleteBucket",
+        "parameters": [
+          {
+            "description": "Project Id",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Bucket Id",
+            "in": "path",
+            "name": "bucketID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project view ID",
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Successfully deleted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The bucket does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Deletes an existing bucket",
+        "tags": [
+          "project"
+        ]
+      },
+      "post": {
+        "description": "Updates an existing kanban bucket.",
+        "operationId": "updateBucket",
+        "parameters": [
+          {
+            "description": "Project Id",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Bucket Id",
+            "in": "path",
+            "name": "bucketID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project view ID",
+            "in": "path",
+            "name": "view",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Bucket"
+              }
+            }
+          },
+          "description": "The bucket object",
+          "required": true,
+          "x-originalParamName": "bucket"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Bucket"
+                }
+              }
+            },
+            "description": "The created bucket object."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid bucket object provided."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The bucket does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Update an existing bucket",
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/projects/{project}/views": {
+      "get": {
+        "description": "Returns all project views for a sepcific project",
+        "operationId": "listProjectViews",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.ProjectView"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The project views"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all project views for a project",
+        "tags": [
+          "project"
+        ]
+      },
+      "put": {
+        "description": "Create a project view in a specific project.",
+        "operationId": "createProjectView",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.ProjectView"
+              }
+            }
+          },
+          "description": "The project view you want to create.",
+          "required": true,
+          "x-originalParamName": "view"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.ProjectView"
+                }
+              }
+            },
+            "description": "The created project view"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to create a project view"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a project view",
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/projects/{project}/views/{id}": {
+      "delete": {
+        "description": "Deletes a project view.",
+        "operationId": "deleteProjectView",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project View ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The project view was successfully deleted."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project view"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Delete a project view",
+        "tags": [
+          "project"
+        ]
+      },
+      "get": {
+        "description": "Returns a project view by its ID.",
+        "operationId": "getProjectView",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project View ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.ProjectView"
+                }
+              }
+            },
+            "description": "The project view"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to this project view"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get one project view",
+        "tags": [
+          "project"
+        ]
+      },
+      "post": {
+        "description": "Updates a project view.",
+        "operationId": "updateProjectView",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project View ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.ProjectView"
+              }
+            }
+          },
+          "description": "The project view with updated values you want to change.",
+          "required": true,
+          "x-originalParamName": "view"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.ProjectView"
+                }
+              }
+            },
+            "description": "The updated project view."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid project view object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Updates a project view",
         "tags": [
           "project"
         ]

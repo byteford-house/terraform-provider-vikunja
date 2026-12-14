@@ -8,7 +8,9 @@
 //  2. keeps only the operations listed in operations below and gives each the
 //     operationId listed there (so the generated client has stable names and
 //     stays small),
-//  3. writes the result as indented JSON with a trailing newline, so the
+//  3. moves the operations listed in methodFixups to the HTTP method the
+//     server really serves,
+//  4. writes the result as indented JSON with a trailing newline, so the
 //     output is byte-for-byte reproducible.
 //
 // Usage: go run ./tools/convert-spec -in openapi/swagger.json -out openapi/openapi.json
@@ -24,6 +26,7 @@ import (
 
 	"github.com/getkin/kin-openapi/openapi2"
 	"github.com/getkin/kin-openapi/openapi2conv"
+	"github.com/getkin/kin-openapi/openapi3"
 )
 
 // operations is the allowlist of "METHOD /path" -> operationId. Add an entry
@@ -35,6 +38,35 @@ var operations = map[string]string{
 	"GET /projects/{id}":    "getProject",
 	"POST /projects/{id}":   "updateProject",
 	"DELETE /projects/{id}": "deleteProject",
+
+	"GET /projects/{project}/views":         "listProjectViews",
+	"PUT /projects/{project}/views":         "createProjectView",
+	"GET /projects/{project}/views/{id}":    "getProjectView",
+	"POST /projects/{project}/views/{id}":   "updateProjectView",
+	"DELETE /projects/{project}/views/{id}": "deleteProjectView",
+
+	"GET /projects/{id}/views/{view}/buckets":                      "listBuckets",
+	"PUT /projects/{id}/views/{view}/buckets":                      "createBucket",
+	"POST /projects/{projectID}/views/{view}/buckets/{bucketID}":   "updateBucket",
+	"DELETE /projects/{projectID}/views/{view}/buckets/{bucketID}": "deleteBucket",
+
+	"GET /labels":         "listLabels",
+	"PUT /labels":         "createLabel",
+	"GET /labels/{id}":    "getLabel",
+	"PUT /labels/{id}":    "updateLabel", // served as POST, see methodFixups
+	"DELETE /labels/{id}": "deleteLabel",
+}
+
+// methodFixups lists allowlisted operations whose Swagger description names
+// the wrong HTTP method. The operation is moved to the given method in the
+// output. A fixed upstream spec makes the run fail on the entry, so it gets
+// deleted.
+//
+//   - Vikunja v2.8.0 documents "Update a label" as PUT /labels/{id}, but its
+//     router (pkg/routes/routes.go) only has POST /labels/:label for it; every
+//     other update in the API is a POST as well.
+var methodFixups = map[string]string{
+	"PUT /labels/{id}": "POST",
 }
 
 func main() {
@@ -68,6 +100,11 @@ func run(in, out string) error {
 	seen := map[string]bool{}
 	for path, item := range doc3.Paths.Map() {
 		kept := false
+		type move struct {
+			from, to string
+			op       *openapi3.Operation
+		}
+		var moves []move
 		for method, op := range item.Operations() {
 			key := method + " " + path
 			id, ok := operations[key]
@@ -78,6 +115,16 @@ func run(in, out string) error {
 			op.OperationID = id
 			seen[key] = true
 			kept = true
+			if to, ok := methodFixups[key]; ok {
+				moves = append(moves, move{method, to, op})
+			}
+		}
+		for _, m := range moves {
+			if item.GetOperation(m.to) != nil {
+				return fmt.Errorf("cannot move %s %s to %s: the path has one already", m.from, path, m.to)
+			}
+			item.SetOperation(m.from, nil)
+			item.SetOperation(m.to, m.op)
 		}
 		if !kept {
 			doc3.Paths.Delete(path)

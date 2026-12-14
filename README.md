@@ -4,8 +4,11 @@ Terraform provider for [Vikunja](https://vikunja.io), built on
 [terraform-plugin-framework](https://github.com/hashicorp/terraform-plugin-framework)
 with an [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) client.
 
-Status: scaffold. It has the generated client, provider authentication and
-`vikunja_project` (resource and data source). Other resources come later.
+Status: scaffold. It has the generated client, provider authentication,
+`vikunja_project` (resource and data source), and the board-structure
+resources `vikunja_project_view`, `vikunja_kanban_bucket` and `vikunja_label`
+(docs in `docs/resources/`, examples in `examples/resources/`). Other
+resources come later.
 It is not published to a registry.
 
 ## Provider

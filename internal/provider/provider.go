@@ -131,7 +131,12 @@ func (p *vikunjaProvider) setting(resp *provider.ConfigureResponse, name string,
 }
 
 func (p *vikunjaProvider) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{NewProjectResource}
+	return []func() resource.Resource{
+		NewProjectResource,
+		NewProjectViewResource,
+		NewKanbanBucketResource,
+		NewLabelResource,
+	}
 }
 
 func (p *vikunjaProvider) DataSources(context.Context) []func() datasource.DataSource {
