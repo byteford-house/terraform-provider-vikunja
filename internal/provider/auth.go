@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/byteford-house/terraform-provider-vikunja/internal/client"
@@ -99,10 +100,32 @@ func login(ctx context.Context, httpClient *http.Client, base, username, passwor
 	return *resp.JSON200.Token, nil
 }
 
+// serialWrites sends one write (anything but GET and HEAD) at a time. Vikunja
+// on SQLite answers 500 "database is locked" to concurrent writes, and
+// Terraform runs up to 10 operations in parallel. Reads are not held back.
+type serialWrites struct {
+	next http.RoundTripper
+	mu   sync.Mutex
+}
+
+func (s *serialWrites) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+	}
+	return s.next.RoundTrip(req)
+}
+
 // newAPIClient returns a client that sends token as a Bearer token.
 func newAPIClient(httpClient *http.Client, base, token string) (*client.ClientWithResponses, error) {
+	hc := *httpClient
+	next := hc.Transport
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	hc.Transport = &serialWrites{next: next}
 	return client.NewClientWithResponses(base,
-		client.WithHTTPClient(httpClient),
+		client.WithHTTPClient(&hc),
 		client.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
 			req.Header.Set("Authorization", "Bearer "+token)
 			return nil
