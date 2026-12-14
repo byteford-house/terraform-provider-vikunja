@@ -31,7 +31,8 @@ PASSWORD="$(random)"
 
 docker run -d --name "$NAME" \
 	-p 127.0.0.1::3456 \
-	-e VIKUNJA_SERVICE_JWTSECRET="$(random)" \
+	-e VIKUNJA_SERVICE_SECRET="$(random)" \
+	-e VIKUNJA_SERVICE_PUBLICURL=http://127.0.0.1:3456/ \
 	-e VIKUNJA_SERVICE_ENABLEREGISTRATION=true \
 	-e VIKUNJA_DATABASE_TYPE=sqlite \
 	-e VIKUNJA_DATABASE_PATH=memory \
@@ -47,6 +48,8 @@ for _ in $(seq 1 60); do
 		ready=1
 		break
 	fi
+	# A container that already exited will never become ready.
+	[ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = true ] || break
 	sleep 1
 done
 if [ -z "$ready" ]; then
