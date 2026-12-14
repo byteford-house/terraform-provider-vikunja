@@ -338,8 +338,9 @@ secret `GPG_PRIVATE_KEY` the workflow still builds the release but skips signing
 
 Every pull request runs a dry run (`release-dry-run` in `test.yml`):
 `goreleaser check`, then `goreleaser release --snapshot --clean --skip=sign`,
-and the job lists `dist/` and checks that all 12 zips, the `SHA256SUMS` and the
-manifest exist. Locally, with GoReleaser v2 installed, run the same command and
+and the job lists `dist/` and checks that all 12 zips exist and that `SHA256SUMS`
+lists the manifest (GoReleaser uploads the manifest to the release but does not
+copy it into `dist/`). Locally, with GoReleaser v2 installed, run the same command and
 look in `dist/` (git ignores it).
 
 ### Using a release in a stack
