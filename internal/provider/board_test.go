@@ -144,9 +144,12 @@ func boardServer(t *testing.T) *client.ClientWithResponses {
 			_, _ = w.Write([]byte(`{"id": 21, "title": "Board", "view_kind": "kanban"}`))
 		case "/api/v1/labels/3":
 			_, _ = w.Write([]byte(`{"id": 3, "title": "urgent"}`))
-		case "/api/v1/projects/7/views/22/buckets", "/api/v1/projects/7/views/22", "/api/v1/labels/4":
+		case "/api/v1/projects/7/views/22/buckets", "/api/v1/projects/7/views/22":
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"code": 4000, "message": "not found"}`))
+		case "/api/v1/labels/4": // what v2.8.0 answers for a label that does not exist
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"code": 11, "message": "You don't have the permission to see this"}`))
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
 			_, _ = w.Write([]byte(`{"message": "unexpected request ` + r.Method + " " + r.URL.Path + `"}`))

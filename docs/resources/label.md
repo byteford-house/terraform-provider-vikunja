@@ -42,6 +42,11 @@ terraform import vikunja_label.bug 3
 
 Anything that is not a positive number fails with an "Invalid import id" error.
 
+A label that was deleted outside Terraform disappears from the state on the next
+refresh. Vikunja v2.8.0 answers HTTP 403 (not 404) for a label id that does not
+exist, so the provider also treats a 403 on read as "gone"; the consequence is
+that a label of another user, which you cannot read, cannot be managed either.
+
 Vikunja documents the label update as `PUT /labels/{id}`, but its router
 serves it as `POST /labels/{id}` (v2.8.0); the provider uses POST, see the
 `methodFixups` comment in `tools/convert-spec/main.go`.
