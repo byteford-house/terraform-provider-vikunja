@@ -9,8 +9,10 @@ Status: early. It has the generated client, provider authentication,
 `vikunja_team`, `vikunja_team_member`, `vikunja_project_share`, `vikunja_user`,
 `vikunja_api_token` and the board-structure resources `vikunja_project_view`,
 `vikunja_kanban_bucket` and `vikunja_label` (docs in `docs/resources/`,
-examples in `examples/resources/`). Other resources come later. It is not
-published to a registry.
+examples in `examples/resources/`). Other resources come later. It has a
+release pipeline (see [Releases](#releases)) but no release yet, and it is not
+yet published to the Terraform Registry: that needs the manual steps listed
+under Releases.
 
 ## Provider
 
@@ -392,6 +394,81 @@ Consequences of "write-only":
 
 Keep the values in variables or environment variables, not in `.tf` files.
 
+## Releases
+
+The provider's address is `registry.terraform.io/byteford-house/vikunja` (set
+in `main.go`).
+
+### Cutting a release
+
+Push a semver tag on the commit to release (CI should be green on it):
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` runs only for tags matching `v*` (not for pull
+requests or pushes to `main`) and runs [GoReleaser](https://goreleaser.com)
+(v2, version pinned in the workflow) with `.goreleaser.yml`. It creates a
+GitHub release with these assets, named as the Terraform Registry expects:
+
+- `terraform-provider-vikunja_<version>_<os>_<arch>.zip`: one per target,
+  holding the binary `terraform-provider-vikunja_v<version>`. Targets: linux
+  (amd64, 386, arm, arm64), freebsd (same), windows (amd64, 386), darwin
+  (amd64, arm64). `<version>` is the tag without the `v`.
+- `terraform-provider-vikunja_<version>_SHA256SUMS` and its detached GPG
+  signature `terraform-provider-vikunja_<version>_SHA256SUMS.sig`.
+- `terraform-provider-vikunja_<version>_manifest.json`: a copy of
+  `terraform-registry-manifest.json` (protocol 6.0, which is what
+  terraform-plugin-framework speaks).
+
+The version is built into the binary (`-X main.version=<version>`). Without the
+secret `GPG_PRIVATE_KEY` the workflow still builds the release but skips signing
+(no `.sig`); the Terraform Registry rejects an unsigned release.
+
+Every pull request runs a dry run (`release-dry-run` in `test.yml`):
+`goreleaser check`, then `goreleaser release --snapshot --clean --skip=sign`,
+and the job lists `dist/` and checks that all 12 zips exist and that `SHA256SUMS`
+lists the manifest (GoReleaser uploads the manifest to the release but does not
+copy it into `dist/`). Locally, with GoReleaser v2 installed, run the same command and
+look in `dist/` (git ignores it).
+
+### Using a release in a stack
+
+Once the provider is on the registry, a stack pins a version:
+
+```hcl
+terraform {
+  required_providers {
+    vikunja = {
+      source  = "byteford-house/vikunja"
+      version = "0.1.0"
+    }
+  }
+}
+```
+
+Until then, no stack can install it from the registry. A release can still be
+used by hand (a `provider_installation` filesystem or network mirror, or a
+`dev_overrides` entry in `~/.terraformrc`) by unzipping the matching archive
+from the GitHub release and checking it against `SHA256SUMS`.
+
+### Manual steps that stay with Byteford
+
+Nothing below is done by the pipeline or by a bot:
+
+1. Make the repository public (the registry only accepts public repositories),
+   or choose another way to distribute the provider (a mirror).
+2. Create a GPG key and add the repository secrets `GPG_PRIVATE_KEY` (armored
+   private key, `gpg --export-secret-keys --armor <id>`) and `PASSPHRASE`.
+3. On registry.terraform.io, sign in with GitHub, add the public half of the
+   key (Settings, Signing Keys) and publish the provider (Publish, Provider)
+   from this repository under the `byteford-house` namespace.
+4. Push the first tag (`v0.1.0`), then check the release has the zips,
+   `SHA256SUMS`, `SHA256SUMS.sig` and `manifest.json`, and that the registry
+   page shows the version.
+
 ## Development
 
 Needs Go (the version in `go.mod`), `make`, and for the acceptance tests Docker
@@ -472,7 +549,8 @@ one.
 ## CI
 
 `.github/workflows/test.yml` runs on pull requests and on `main`: build, vet,
-gofmt and unit tests; the generate check; and `make testacc`. The build and
+gofmt and unit tests; the generate check; and `make testacc`. On pull requests
+only it also runs the release dry run (see Releases). The build and
 generate jobs run on the org's self-hosted runner (`runs-on: self-hosted`).
 The acceptance job runs on `ubuntu-latest` because it needs a Docker daemon,
 which the self-hosted runners do not have (the Terraform CLI comes from

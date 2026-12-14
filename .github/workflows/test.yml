@@ -66,3 +66,40 @@ jobs:
       - name: No test container is left behind
         if: always()
         run: test -z "$(docker ps -aq --filter name=tfvikunja-acc-)" || { docker ps -a --filter name=tfvikunja-acc-; exit 1; }
+
+  release-dry-run:
+    name: Release dry run (GoReleaser snapshot)
+    runs-on: self-hosted
+    timeout-minutes: 15
+    # Pull requests only: it proves .goreleaser.yml still builds a registry
+    # layout. Nothing is published and nothing is signed (no secrets here).
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
+        with:
+          fetch-depth: 0 # GoReleaser reads the tags
+      - uses: actions/setup-go@cdcb36043654635271a94b9a6d1392de5bb323a7 # v5.0.1
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
+        with:
+          version: v2.20.6
+          args: check
+      - uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6.4.0
+        with:
+          version: v2.20.6
+          args: release --snapshot --clean --skip=sign
+      - name: Release assets
+        run: |
+          ls dist
+          cat dist/terraform-provider-vikunja_*_SHA256SUMS
+          # linux x4, freebsd x4, windows x2, darwin x2
+          n=$(ls dist/terraform-provider-vikunja_*_*_*.zip | wc -l)
+          echo "zip archives: $n"
+          test "$n" -eq 12
+          test -s dist/terraform-provider-vikunja_*_SHA256SUMS
+          # GoReleaser does not copy the manifest into dist/: the release
+          # step uploads it (release.extra_files) and SHA256SUMS lists it.
+          test -s terraform-registry-manifest.json
+          grep -q '_manifest.json$' dist/terraform-provider-vikunja_*_SHA256SUMS
