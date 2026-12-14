@@ -30,6 +30,9 @@ default (`ratelimit.noauthlimit`); the test container raises that limit.
 
 Prefer the environment variables over a literal `password` in a `.tf` file.
 
+Use an `https://` endpoint for anything but a local test instance: with
+`http://` the password and the token cross the network in clear text.
+
 ## Resources
 
 `vikunja_project` (resource, import by numeric id) and the data source
@@ -111,5 +114,7 @@ one.
 ## CI
 
 `.github/workflows/test.yml` runs on pull requests and on `main`: build, vet,
-gofmt and unit tests; the generate check; and `make testacc` on a runner with
-Docker and Terraform.
+gofmt and unit tests; the generate check; and `make testacc`. All jobs run
+on the org's self-hosted runner (`runs-on: self-hosted`); the acceptance job
+needs Docker on that runner (the Terraform CLI comes from `setup-terraform`).
+The job fails if a `tfvikunja-acc-*` container is left behind.

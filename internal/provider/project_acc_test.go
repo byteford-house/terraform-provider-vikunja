@@ -29,6 +29,42 @@ resource "vikunja_project" "test" {
 }
 `
 
+// The updated configuration without the parent link.
+const testAccProjectConfigNoParent = `
+resource "vikunja_project" "parent" {
+  title = "tfacc parent"
+}
+
+resource "vikunja_project" "test" {
+  title       = "tfacc project renamed"
+  description = "updated"
+  identifier  = "TFACC"
+  hex_color   = "00ff00"
+}
+`
+
+// The server's own validation (identifier is limited to 10 characters)
+// reaches the user as a diagnostic that carries the HTTP status.
+const testAccProjectConfigBadIdentifier = `
+resource "vikunja_project" "test" {
+  title      = "tfacc bad identifier"
+  identifier = "THISISFARTOOLONG"
+}
+`
+
+func TestAccProjectResourceServerValidation(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccProjectConfigBadIdentifier,
+				ExpectError: regexp.MustCompile(`Creating project failed[\s\S]*HTTP 4\d\d`),
+			},
+		},
+	})
+}
+
 func TestAccProjectResource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
@@ -59,6 +95,15 @@ func TestAccProjectResource(t *testing.T) {
 			{
 				// The second plan shows no diff.
 				Config:   testAccProjectConfigUpdated,
+				PlanOnly: true,
+			},
+			{
+				// Removing parent_project_id moves the project back to the top level.
+				Config: testAccProjectConfigNoParent,
+				Check:  resource.TestCheckNoResourceAttr("vikunja_project.test", "parent_project_id"),
+			},
+			{
+				Config:   testAccProjectConfigNoParent,
 				PlanOnly: true,
 			},
 			{
