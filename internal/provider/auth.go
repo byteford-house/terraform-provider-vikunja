@@ -29,18 +29,23 @@ const (
 )
 
 // jwtPattern matches anything shaped like a JWT (three base64url segments,
-// the first starting with the encoded `{"`), so a token can never reach a
-// diagnostic even if a server echoes one.
-var jwtPattern = regexp.MustCompile(`eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
+// the first starting with the encoded `{"`), and apiTokenPattern anything
+// shaped like a Vikunja API token ("tk_" and 40 hex digits), so a token can
+// never reach a diagnostic even if a server echoes one.
+var (
+	jwtPattern      = regexp.MustCompile(`eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*`)
+	apiTokenPattern = regexp.MustCompile(`tk_[0-9a-fA-F]{40}`)
+)
 
-// scrub removes the given secrets and anything shaped like a JWT from s.
+// scrub removes the given secrets and anything shaped like a JWT or an API
+// token from s.
 func scrub(s string, secrets ...string) string {
 	for _, secret := range secrets {
 		if secret != "" {
 			s = strings.ReplaceAll(s, secret, "[redacted]")
 		}
 	}
-	return jwtPattern.ReplaceAllString(s, "[redacted]")
+	return apiTokenPattern.ReplaceAllString(jwtPattern.ReplaceAllString(s, "[redacted]"), "[redacted]")
 }
 
 // apiURL turns the configured endpoint (the instance's base URL, optionally
@@ -57,7 +62,7 @@ func apiURL(endpoint string) (string, error) {
 		return "", errors.New("endpoint has no host")
 	}
 	if u.User != nil {
-		return "", errors.New("endpoint must not contain credentials; use the username and password attributes")
+		return "", errors.New("endpoint must not contain credentials; use the api_token attribute, or username and password")
 	}
 	if u.RawQuery != "" || u.Fragment != "" {
 		return "", errors.New("endpoint must not contain a query or fragment")
