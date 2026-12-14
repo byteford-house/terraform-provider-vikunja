@@ -1,7 +1,11 @@
 package provider
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -11,6 +15,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/byteford-house/terraform-provider-vikunja/internal/client"
@@ -82,4 +87,63 @@ func testAccCheckProjectDestroyed(s *terraform.State) error {
 		}
 	}
 	return nil
+}
+
+// testAccRegisterUser registers a new user through POST /register (the test
+// container enables registration) and returns its user name. The password is
+// random and thrown away: the tests only need the user to exist, so that it
+// can be added to a team.
+func testAccRegisterUser(t *testing.T) string {
+	t.Helper()
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("acceptance tests skipped unless %s is set", resource.EnvTfAcc)
+	}
+	testAccPreCheck(t)
+	random := make([]byte, 8)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	name := "tfacc" + hex.EncodeToString(random)
+	pw := make([]byte, 16)
+	if _, err := rand.Read(pw); err != nil {
+		t.Fatal(err)
+	}
+	body, _ := json.Marshal(map[string]string{"username": name, "email": name + "@example.com", "password": hex.EncodeToString(pw)})
+	base, err := apiURL(os.Getenv(envEndpoint))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hc := &http.Client{Timeout: requestTimeout}
+	resp, err := hc.Post(base+"/register", "application/json", bytes.NewReader(body))
+	if err != nil {
+		t.Fatalf("registering %s: %v", name, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		t.Fatalf("registering %s: HTTP %d", name, resp.StatusCode)
+	}
+	return name
+}
+
+// testAccCapture stores an attribute of a resource in dst for a later step.
+func testAccCapture(dst *string, name, attr string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[name]
+		if !ok {
+			return fmt.Errorf("%s is not in the state", name)
+		}
+		*dst = rs.Primary.Attributes[attr]
+		return nil
+	}
+}
+
+// testAccAttrDiffers passes when the attribute is set and is not prev: the
+// resource was replaced.
+func testAccAttrDiffers(name, attr string, prev *string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttrWith(name, attr, func(v string) error {
+		if v == "" || v == *prev {
+			return fmt.Errorf("%s.%s is %q, expected a new value (previous %q)", name, attr, v, *prev)
+		}
+		return nil
+	})
 }
