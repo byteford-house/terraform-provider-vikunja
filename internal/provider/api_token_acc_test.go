@@ -17,10 +17,14 @@ import (
 // The bot user is made through POST /register (it has a password and can log
 // in); vikunja_user needs a Pro licence and is covered by the unit tests only.
 
-// testAccRoutePermission looks up the permission that GET /routes of the
-// container grants for one route, so that the test does not guess a key. It
-// returns the route group and the permission name.
-func testAccRoutePermission(t *testing.T, method, routePath string) (group, permission string) {
+// testAccRoute is one entry of GET /routes: {"<group>": {"<permission>": {"path": ..., "method": ...}}}.
+type testAccRoute struct {
+	Path   string `json:"path"`
+	Method string `json:"method"`
+}
+
+// testAccRoutes asks the container for the routes an API token can be given.
+func testAccRoutes(t *testing.T) map[string]map[string]testAccRoute {
 	t.Helper()
 	// /routes is not in the generated client (the provider has no use for it),
 	// so ask for it with a plain request carrying the admin's JWT.
@@ -46,14 +50,19 @@ func testAccRoutePermission(t *testing.T, method, routePath string) (group, perm
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("GET /routes: HTTP %d", resp.StatusCode)
 	}
-	// {"<group>": {"<permission>": {"path": "/api/v1/...", "method": "GET"}}}
-	var routes map[string]map[string]struct {
-		Path   string `json:"path"`
-		Method string `json:"method"`
-	}
+	var routes map[string]map[string]testAccRoute
 	if err := json.NewDecoder(resp.Body).Decode(&routes); err != nil {
 		t.Fatalf("GET /routes: unexpected shape: %v", err)
 	}
+	return routes
+}
+
+// testAccRoutePermission looks up the permission that GET /routes of the
+// container grants for one route, so that the test does not guess a key. It
+// returns the route group and the permission name.
+func testAccRoutePermission(t *testing.T, method, routePath string) (group, permission string) {
+	t.Helper()
+	routes := testAccRoutes(t)
 	for g, perms := range routes {
 		for p, route := range perms {
 			if route.Method == method && route.Path == routePath {

@@ -50,6 +50,25 @@ func TestScrub(t *testing.T) {
 	}
 }
 
+func TestScrubRemovesAPITokens(t *testing.T) {
+	// Anything shaped like a Vikunja API token goes, even one the provider was
+	// never given (a server that echoes another token), and so does an
+	// explicit secret of any shape.
+	other := "tk_" + strings.Repeat("ab", 20)
+	got := scrub("sent "+testAPIToken+" but "+other+" and odd-secret end", testAPIToken, "odd-secret")
+	for _, secret := range []string{testAPIToken, other, "odd-secret", "tk_"} {
+		if strings.Contains(got, secret) {
+			t.Errorf("scrub left %q: %q", secret, got)
+		}
+	}
+	if !strings.HasPrefix(got, "sent ") || !strings.HasSuffix(got, " end") {
+		t.Errorf("scrub removed too much: %q", got)
+	}
+	if got := scrub("task_list and tk_short"); got != "task_list and tk_short" {
+		t.Errorf("scrub changed text that holds no token: %q", got)
+	}
+}
+
 func TestLogin(t *testing.T) {
 	srv := fakeVikunja(t, nil)
 	base, err := apiURL(srv.URL)

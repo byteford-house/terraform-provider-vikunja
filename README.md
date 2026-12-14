@@ -14,6 +14,20 @@ published to a registry.
 
 ## Provider
 
+The provider authenticates in one of two ways. Set one of them, never both.
+
+An API token (no local user and no password needed, so it works for an
+OIDC-only instance):
+
+```hcl
+provider "vikunja" {
+  endpoint  = "https://vikunja.example.com" # or VIKUNJA_ENDPOINT
+  api_token = var.vikunja_api_token         # or VIKUNJA_API_TOKEN (sensitive)
+}
+```
+
+Or a local Vikunja user:
+
 ```hcl
 provider "vikunja" {
   endpoint = "https://vikunja.example.com" # or VIKUNJA_ENDPOINT
@@ -22,20 +36,97 @@ provider "vikunja" {
 }
 ```
 
-The provider logs in once with `POST /api/v1/login` (a local Vikunja user) and
-sends the returned JWT as `Authorization: Bearer <jwt>`. The token is kept in
-memory only: it is never written to state, and the password is a sensitive
-attribute. Login errors and API errors are reduced to the HTTP status and the
-server's `message`, with the password and anything shaped like a JWT removed.
-The token is not renewed; a run that outlives it (Vikunja's default is three
-days) fails and needs a rerun. The provider logs in once per Terraform command
-(plan, apply, ...), and Vikunja limits logins to 10 per minute per IP by
-default (`ratelimit.noauthlimit`); the test container raises that limit.
+- `api_token` (or `VIKUNJA_API_TOKEN`) is a Vikunja API token (`tk_...`, made in
+  the UI under Settings > API Tokens or with `PUT /api/v1/tokens`). The provider
+  sends it as `Authorization: Bearer tk_...` and makes **no** login request.
+  It is a sensitive attribute and is never written to state or logs; it is
+  removed from error messages, together with anything else shaped like an API
+  token. Whitespace around it (a trailing newline from a file) is ignored.
+- `username` and `password` (or `VIKUNJA_USERNAME` and `VIKUNJA_PASSWORD`) must
+  both be set when `api_token` is not. The provider then logs in once with
+  `POST /api/v1/login` (a local Vikunja user) and sends the returned JWT as the
+  Bearer token. The JWT is kept in memory only. The login is repeated for every
+  Terraform command (plan, apply, ...), and Vikunja limits logins to 10 per
+  minute per IP by default (`ratelimit.noauthlimit`); the test container raises
+  that limit.
+- `api_token` together with `username` or `password` is an error ("Conflicting
+  Vikunja credentials"), and so is none of them ("Missing Vikunja credentials").
+  Attributes and environment variables count alike: `api_token` in the provider
+  block and `VIKUNJA_PASSWORD` in the environment conflict too. Unset the
+  variables you do not use.
+- Login errors and API errors are reduced to the HTTP status and the server's
+  `message`, with the password, the token and anything shaped like a JWT or an
+  API token removed.
+- Neither the JWT nor an API token is renewed. A JWT expires after Vikunja's
+  default of three days; an API token expires at the `expires_at` it was created
+  with. After that every request fails with HTTP 401 and the run needs a new
+  token. The provider does not call the server while it is configured, so a bad
+  or expired token shows up on the first resource, not before.
 
-Prefer the environment variables over a literal `password` in a `.tf` file.
+Prefer the environment variables over a literal `password` or `api_token` in a
+`.tf` file.
 
 Use an `https://` endpoint for anything but a local test instance: with
-`http://` the password and the token cross the network in clear text.
+`http://` the password, the token and the JWT cross the network in clear text.
+
+### API token permissions
+
+An API token is limited to the route groups chosen when it was created, and acts
+as the user that owns it: it sees only that user's projects and labels. The keys
+are those of `GET /api/v1/routes` (Vikunja v2.8.0). The sets below are for the
+resources `vikunja_project`, `vikunja_project_view`, `vikunja_kanban_bucket` and
+`vikunja_label`; the acceptance test creates its tokens from them and checks each
+key against `GET /routes` of a real Vikunja, and a unit test runs the four
+resources against a server that refuses every route the set does not cover.
+
+Read-only: enough for `terraform plan` and `terraform refresh`.
+`labels.read_all` is in it because Vikunja answers 403 for a label that no
+longer exists, and the provider settles that by listing the labels.
+
+```hcl
+permissions = {
+  labels         = ["read_all", "read_one"]
+  projects       = ["read_one", "views_buckets"]
+  projects_views = ["read_one"]
+}
+```
+
+Read and write: what `terraform apply` needs (create, update and delete as
+well). The acceptance test uses exactly this set.
+
+```hcl
+permissions = {
+  labels         = ["create", "delete", "read_all", "read_one", "update"]
+  projects       = ["create", "delete", "read_one", "update", "views_buckets", "views_buckets_create", "views_buckets_delete", "views_buckets_update"]
+  projects_views = ["create", "delete", "read_one", "update"]
+}
+```
+
+(`views_buckets*` are the kanban bucket routes, which Vikunja files under
+`projects`.) The data source `vikunja_project` also needs `projects.read_all` to
+find a project by `title`; by `id` it needs only `projects.read_one`. A token
+without a permission is answered with HTTP 401. Other resources need other
+groups; list the keys with `GET /api/v1/routes` (as a logged-in user) or in the
+token form of the UI.
+
+### Which resources need more than the provider's token
+
+- `vikunja_api_token` logs in itself: it takes the `username` and `password` of
+  the user the token is for (in its own arguments) and calls `POST /login` and
+  `PUT /tokens` as that user, whatever the provider is authenticated with.
+  Vikunja has no token route that an API token may use (`/tokens` is never
+  available to tokens), so this cannot work without a password. On an
+  OIDC-only instance make the token in the UI and pass it as `api_token`.
+- `vikunja_user` uses the admin API (`/admin/users`), which needs a Vikunja Pro
+  licence with the `admin_panel` feature and an instance admin. From the source
+  of Vikunja v2.8.0 (INFERRED, **not tested**: the test container has no
+  licence) it should work with an API token of an instance admin that holds the
+  `admin` route group permissions; Vikunja answers 404, as for any hidden route,
+  when the licence, the admin flag or a permission is missing.
+- The other resources (`vikunja_project_webhook`, `vikunja_team`,
+  `vikunja_team_member`, `vikunja_project_share`) have not been run with a token.
+  They call ordinary routes that tokens can be given, so they should work with
+  the right permissions; the sets above do not cover them.
 
 ## Resources
 
@@ -271,8 +362,8 @@ clear text: Vikunja never returns them, so the provider has to keep what was
 configured or created. Protect the state like a credential (encrypted remote
 backend, restricted access), keep the password in a variable or the environment
 and not in a `.tf` file, and treat an output that exposes the token as secret.
-The provider scrubs the passwords, tokens and anything shaped like a JWT from
-its error messages and logs.
+The provider scrubs the passwords, tokens and anything shaped like a JWT or an
+API token from its error messages and logs.
 
 ### Values that are hidden from plan output
 
@@ -353,12 +444,19 @@ delete.
    in-memory SQLite database, published on a random port of `127.0.0.1`,
 2. registers a user `admin` with a random password through `POST /register`,
 3. runs `go test` with `TF_ACC=1` and `VIKUNJA_ENDPOINT`, `VIKUNJA_USERNAME`,
-   `VIKUNJA_PASSWORD` pointing at that container,
+   `VIKUNJA_PASSWORD` pointing at that container (the tests that exercise
+   `api_token` clear the two login variables first, because the provider
+   refuses both),
 4. removes the container on exit, also on failure or Ctrl-C.
 
 Tests that need users (team members, the API token) register them through the
 same `POST /register` with random names (and, for the token, a random
-password); the containers are thrown away. `vikunja_user` is not covered by the
+password); the containers are thrown away. `TestAccProviderAPIToken` registers a
+user, makes two API tokens for it with `PUT /tokens` (the read-only and the
+read and write set above), configures the provider with only `api_token`, and
+runs a project, a project view, a kanban bucket and a label through create,
+read, update, import and destroy with the write token and a plan with the
+read-only one. `vikunja_user` is not covered by the
 acceptance tests: Vikunja's `/admin/users` routes need a Pro licence, which the
 container does not have. Its unit tests run against a fake of those routes
 (`newFakeAPI` in `internal/provider/resources_test.go`).
