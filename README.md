@@ -24,7 +24,9 @@ memory only: it is never written to state, and the password is a sensitive
 attribute. Login errors and API errors are reduced to the HTTP status and the
 server's `message`, with the password and anything shaped like a JWT removed.
 The token is not renewed; a run that outlives it (Vikunja's default is three
-days) fails and needs a rerun.
+days) fails and needs a rerun. The provider logs in once per Terraform command
+(plan, apply, ...), and Vikunja limits logins to 10 per minute per IP by
+default (`ratelimit.noauthlimit`); the test container raises that limit.
 
 Prefer the environment variables over a literal `password` in a `.tf` file.
 
