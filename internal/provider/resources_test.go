@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,17 +30,37 @@ import (
 //   - GET /teams/{id} answers 403 for a team that does not exist,
 //   - adding a team member ignores the admin flag; the admin endpoint toggles
 //     and takes the user NAME,
-//   - link shares never return their password.
+//   - link shares never return their password,
+//   - the /admin/users routes list two users per page, never return a
+//     password, and answer 404 without a Pro licence (noLicence).
 type fakeAPI struct {
 	mu       sync.Mutex
 	webhooks map[int]map[string]any
 	teams    map[int]*fakeTeam
 	shares   map[int]map[string]any
+	users    map[int]map[string]any
 	nextID   int
 	requests []string
 	// forbidTeam makes GET /teams/{id} answer 403 for existing teams too.
 	forbidTeam map[int]bool
+
+	// noLicence makes every /admin route answer 404, as Vikunja does without a
+	// Pro licence.
+	noLicence bool
+	// failStatus makes PATCH /admin/users/{id}/status answer 500.
+	failStatus bool
+	// echoSecrets makes a rejected POST /admin/users answer with a message
+	// that repeats the password and a JWT, the worst case for a leak.
+	echoSecrets bool
+	// lastCreate is the body of the last POST /admin/users; lastDeleteMode
+	// the mode query of the last DELETE /admin/users/{id}.
+	lastCreate     map[string]any
+	lastDeleteMode string
 }
+
+// adminUserID is the user the provider logs in as; it is listed by
+// /admin/users after the users created in a test (the ids of those are small).
+const adminUserID = 1000
 
 type fakeTeam struct {
 	ID          int
@@ -77,7 +98,9 @@ func writeErr(w http.ResponseWriter, status int, msg string) {
 // newFakeAPI returns the fake and a client logged in to it. Project 1 exists.
 func newFakeAPI(t *testing.T) (*fakeAPI, *client.ClientWithResponses) {
 	t.Helper()
-	f := &fakeAPI{webhooks: map[int]map[string]any{}, teams: map[int]*fakeTeam{}, shares: map[int]map[string]any{}}
+	f := &fakeAPI{webhooks: map[int]map[string]any{}, teams: map[int]*fakeTeam{}, shares: map[int]map[string]any{}, users: map[int]map[string]any{
+		adminUserID: {"id": adminUserID, "username": "admin", "email": "admin@example.com", "name": "", "is_admin": true, "status": 0},
+	}}
 	mux := http.NewServeMux()
 	const v1 = "/api/v1"
 	idOf := func(r *http.Request, name string) int { n, _ := strconv.Atoi(r.PathValue(name)); return n }
@@ -264,6 +287,118 @@ func newFakeAPI(t *testing.T) (*fakeAPI, *client.ClientWithResponses) {
 		writeJSON(w, 200, map[string]string{"message": "ok"})
 	})
 
+	// Users (admin API).
+	adminUser := func(w http.ResponseWriter, r *http.Request) map[string]any {
+		if f.noLicence {
+			writeErr(w, 404, "Not Found")
+			return nil
+		}
+		return f.users[idOf(r, "u")]
+	}
+	mux.HandleFunc("GET "+v1+"/admin/users", func(w http.ResponseWriter, r *http.Request) {
+		if f.noLicence {
+			writeErr(w, 404, "Not Found")
+			return
+		}
+		ids := make([]int, 0, len(f.users))
+		for id := range f.users {
+			ids = append(ids, id)
+		}
+		sort.Ints(ids)
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		from, to := min((page-1)*2, len(ids)), min(page*2, len(ids))
+		all := []map[string]any{}
+		for _, id := range ids[from:to] {
+			all = append(all, f.users[id])
+		}
+		w.Header().Set("x-pagination-total-pages", strconv.Itoa((len(ids)+1)/2))
+		writeJSON(w, 200, all)
+	})
+	mux.HandleFunc("POST "+v1+"/admin/users", func(w http.ResponseWriter, r *http.Request) {
+		if f.noLicence {
+			writeErr(w, 404, "Not Found")
+			return
+		}
+		in := body(r)
+		f.lastCreate = in
+		if f.echoSecrets {
+			writeErr(w, 400, fmt.Sprintf("Invalid user. password %v token %s", in["password"], testJWT))
+			return
+		}
+		if in["username"] == nil || in["username"] == "" || in["password"] == nil || in["password"] == "" {
+			writeErr(w, 400, "username and password are required")
+			return
+		}
+		for _, u := range f.users {
+			if u["username"] == in["username"] {
+				writeErr(w, 400, "A user with this username already exists.")
+				return
+			}
+		}
+		status := 1
+		if in["skip_email_confirm"] == true {
+			status = 0
+		}
+		isAdmin, _ := in["is_admin"].(bool)
+		u := map[string]any{"id": f.next(), "username": in["username"], "email": in["email"], "name": in["name"], "is_admin": isAdmin, "status": status}
+		if u["name"] == nil {
+			u["name"] = ""
+		}
+		f.users[u["id"].(int)] = u // the password in `in` is dropped: the API never returns it
+		writeJSON(w, 200, u)
+	})
+	mux.HandleFunc("PATCH "+v1+"/admin/users/{u}/admin", func(w http.ResponseWriter, r *http.Request) {
+		u := adminUser(w, r)
+		if f.noLicence {
+			return
+		}
+		in := body(r)
+		if u == nil || idOf(r, "u") == adminUserID {
+			writeErr(w, 404, "The user does not exist.")
+			return
+		}
+		if in["is_admin"] == nil {
+			writeErr(w, 400, "is_admin is required")
+			return
+		}
+		u["is_admin"] = in["is_admin"]
+		writeJSON(w, 200, u)
+	})
+	mux.HandleFunc("PATCH "+v1+"/admin/users/{u}/status", func(w http.ResponseWriter, r *http.Request) {
+		u := adminUser(w, r)
+		if f.noLicence {
+			return
+		}
+		in := body(r)
+		if u == nil {
+			writeErr(w, 404, "The user does not exist.")
+			return
+		}
+		if f.failStatus {
+			writeErr(w, 500, "boom")
+			return
+		}
+		if in["status"] == nil {
+			writeErr(w, 400, "status is required")
+			return
+		}
+		u["status"] = in["status"]
+		writeJSON(w, 200, u)
+	})
+	mux.HandleFunc("DELETE "+v1+"/admin/users/{u}", func(w http.ResponseWriter, r *http.Request) {
+		u := adminUser(w, r)
+		if f.noLicence {
+			return
+		}
+		f.lastDeleteMode = r.URL.Query().Get("mode")
+		if u == nil || idOf(r, "u") == adminUserID {
+			writeErr(w, 404, "The user does not exist.")
+			return
+		}
+		delete(f.users, idOf(r, "u"))
+		w.WriteHeader(http.StatusNoContent)
+	})
+
 	srv := fakeVikunja(t, func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
@@ -312,13 +447,16 @@ func (h *harness) object(attrs map[string]any) tftypes.Value {
 		case !ok || v == nil:
 			vals[name] = tftypes.NewValue(typ, nil)
 		default:
-			if list, isList := v.([]string); isList {
-				elems := []tftypes.Value{}
-				for _, s := range list {
-					elems = append(elems, tftypes.NewValue(tftypes.String, s))
+			switch list := v.(type) {
+			case []string:
+				vals[name] = tftypes.NewValue(typ, stringElems(list))
+			case map[string][]string: // a map of sets of strings
+				entries := map[string]tftypes.Value{}
+				for key, items := range list {
+					entries[key] = tftypes.NewValue(typ.(tftypes.Map).ElementType, stringElems(items))
 				}
-				vals[name] = tftypes.NewValue(typ, elems)
-			} else {
+				vals[name] = tftypes.NewValue(typ, entries)
+			default:
 				vals[name] = tftypes.NewValue(typ, v)
 			}
 		}
@@ -329,6 +467,14 @@ func (h *harness) object(attrs map[string]any) tftypes.Value {
 		}
 	}
 	return tftypes.NewValue(h.typ, vals)
+}
+
+func stringElems(list []string) []tftypes.Value {
+	elems := []tftypes.Value{}
+	for _, s := range list {
+		elems = append(elems, tftypes.NewValue(tftypes.String, s))
+	}
+	return elems
 }
 
 func (h *harness) empty() tftypes.Value { return tftypes.NewValue(h.typ, nil) }

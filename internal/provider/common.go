@@ -56,6 +56,18 @@ func splitNumericImportID(id string) (parent, child int64, err error) {
 	return parent, child, nil
 }
 
+// lastPage reports whether page was the last one of a list: the header
+// x-pagination-total-pages says so, or, when a server does not send it, an
+// empty page does. Callers that look for one item use it instead of eachPage,
+// so that a missing header costs a request and never a wrong "not found".
+func lastPage(resp *http.Response, page, items int) bool {
+	if items == 0 {
+		return true
+	}
+	total, _ := strconv.Atoi(resp.Header.Get("x-pagination-total-pages"))
+	return total > 0 && page >= total
+}
+
 // eachPage calls fetch for page 1, 2, ... until the total number of pages
 // that Vikunja reports in x-pagination-total-pages is reached, or until fetch
 // returns stop = true. fetch returns the response so the header can be read.
