@@ -147,9 +147,6 @@ func boardServer(t *testing.T) *client.ClientWithResponses {
 		case "/api/v1/projects/7/views/22/buckets", "/api/v1/projects/7/views/22":
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"code": 4000, "message": "not found"}`))
-		case "/api/v1/labels/4": // what v2.8.0 answers for a label that does not exist
-			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write([]byte(`{"code": 11, "message": "You don't have the permission to see this"}`))
 		default:
 			w.WriteHeader(http.StatusInternalServerError)
 			_, _ = w.Write([]byte(`{"message": "unexpected request ` + r.Method + " " + r.URL.Path + `"}`))
@@ -191,10 +188,55 @@ func TestGetProjectViewAndLabelNotFound(t *testing.T) {
 	if l, err := getLabel(ctx, c, 3); err != nil || l == nil || *l.Title != "urgent" {
 		t.Errorf("getLabel(3) = %v, %v", l, err)
 	}
-	if l, err := getLabel(ctx, c, 4); l != nil || err != nil {
-		t.Errorf("getLabel(missing) = %v, %v; want nil, nil", l, err)
-	}
 	if _, err := getLabel(ctx, c, 5); err == nil {
 		t.Error("getLabel(server error) should be an error")
+	}
+}
+
+// TestGetLabelForbidden: Vikunja v2.8.0 answers 403 for a label id that does
+// not exist, and also for a credential that may not see it. Only the first is
+// "gone"; GET /labels (the user's own labels) tells them apart.
+func TestGetLabelForbidden(t *testing.T) {
+	forbidden := func(w http.ResponseWriter) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"code": 11, "message": "You don't have the permission to see this"}`))
+	}
+	tests := []struct {
+		name     string
+		list     func(w http.ResponseWriter)
+		wantNil  bool
+		wantErr  bool
+		wantText string
+	}{
+		{"absent from the list is gone", func(w http.ResponseWriter) { _, _ = w.Write([]byte(`[{"id": 3, "title": "urgent"}]`)) }, true, false, ""},
+		{"listed is a permission error, not gone", func(w http.ResponseWriter) { _, _ = w.Write([]byte(`[{"id": 3}, {"id": 5}]`)) }, true, true, "403"},
+		{"403 on the list is an error", forbidden, true, true, "listing labels"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := fakeVikunja(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				switch r.URL.Path {
+				case "/api/v1/labels/5":
+					forbidden(w)
+				case "/api/v1/labels":
+					tt.list(w)
+				default:
+					w.WriteHeader(http.StatusInternalServerError)
+				}
+			})
+			resp := configure(t, sp(srv.URL), sp("admin"), sp(testPassword))
+			if resp.Diagnostics.HasError() {
+				t.Fatal(diagText(resp))
+			}
+			c := resp.ResourceData.(*client.ClientWithResponses)
+			l, err := getLabel(context.Background(), c, 5)
+			if tt.wantErr != (err != nil) || (err != nil && !strings.Contains(err.Error(), tt.wantText)) {
+				t.Fatalf("getLabel err = %v, want error=%v containing %q", err, tt.wantErr, tt.wantText)
+			}
+			if tt.wantNil && l != nil {
+				t.Errorf("getLabel = %+v, want nil", l)
+			}
+		})
 	}
 }

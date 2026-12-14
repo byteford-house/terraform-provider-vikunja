@@ -3548,6 +3548,283 @@
         ]
       }
     },
+    "/projects/{id}/webhooks": {
+      "get": {
+        "description": "Get all api webhook targets for the specified project.",
+        "operationId": "listWebhooks",
+        "parameters": [
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per bucket per page. This parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.Webhook"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The list of all webhook targets"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all api webhook targets for the specified project",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "put": {
+        "description": "Create a webhook target which receives POST requests about specified events from a project.",
+        "operationId": "createWebhook",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Webhook"
+              }
+            }
+          },
+          "description": "The webhook target object with required fields",
+          "required": true,
+          "x-originalParamName": "webhook"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Webhook"
+                }
+              }
+            },
+            "description": "The created webhook target."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid webhook object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a webhook target",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
+    "/projects/{id}/webhooks/{webhookID}": {
+      "delete": {
+        "description": "Delete any of the project's webhook targets.",
+        "operationId": "deleteWebhook",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Webhook ID",
+            "in": "path",
+            "name": "webhookID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Successfully deleted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The webhok target does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Deletes an existing webhook target",
+        "tags": [
+          "webhooks"
+        ]
+      },
+      "post": {
+        "description": "Change a webhook target's events. You cannot change other values of a webhook.",
+        "operationId": "updateWebhook",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Webhook ID",
+            "in": "path",
+            "name": "webhookID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Webhook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Webhook"
+                }
+              }
+            },
+            "description": "Updated webhook target"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The webhok target does not exist"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Change a webhook target's events.",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/projects/{projectID}/views/{view}/buckets/{bucketID}": {
       "delete": {
         "description": "Deletes an existing kanban bucket and dissociates all of its task. It does not delete any tasks. You cannot delete the last bucket on a project.",
@@ -3717,6 +3994,321 @@
         "summary": "Update an existing bucket",
         "tags": [
           "project"
+        ]
+      }
+    },
+    "/projects/{project}/shares": {
+      "get": {
+        "description": "Returns all link shares which exist for a given project",
+        "operationId": "listLinkShares",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search shares by hash.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.LinkSharing"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The share links"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all link shares for a project",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "put": {
+        "description": "Share a project via link. The user needs to be admin of the project to be able do this.",
+        "operationId": "createLinkShare",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.LinkSharing"
+              }
+            }
+          },
+          "description": "The new link share object",
+          "required": true,
+          "x-originalParamName": "label"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.LinkSharing"
+                }
+              }
+            },
+            "description": "The created link share object."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid link share object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not allowed to add the project share."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Share a project via link",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/projects/{project}/shares/{share}": {
+      "delete": {
+        "description": "Remove a link share. The user needs to be admin of the project to be able do this.",
+        "operationId": "deleteLinkShare",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Share Link ID",
+            "in": "path",
+            "name": "share",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The link was successfully removed."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not allowed to remove the link."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Share Link not found."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Remove a link share",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "get": {
+        "description": "Returns one link share by its ID.",
+        "operationId": "getLinkShare",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Share ID",
+            "in": "path",
+            "name": "share",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.LinkSharing"
+                }
+              }
+            },
+            "description": "The share links"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "No access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Share Link not found."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get one link shares for a project",
+        "tags": [
+          "sharing"
         ]
       }
     },
@@ -4045,6 +4637,505 @@
         "summary": "Updates a project view",
         "tags": [
           "project"
+        ]
+      }
+    },
+    "/teams": {
+      "get": {
+        "description": "Returns all teams the current user is part of.",
+        "operationId": "listTeams",
+        "parameters": [
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search teams by its name.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.Team"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The teams."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get teams",
+        "tags": [
+          "team"
+        ]
+      },
+      "put": {
+        "description": "Creates a new team.",
+        "operationId": "createTeam",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Team"
+              }
+            }
+          },
+          "description": "The team you want to create.",
+          "required": true,
+          "x-originalParamName": "team"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Team"
+                }
+              }
+            },
+            "description": "The created team."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid team object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Creates a new team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/teams/{id}": {
+      "delete": {
+        "description": "Delets a team. This will also remove the access for all users in that team.",
+        "operationId": "deleteTeam",
+        "parameters": [
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The team was successfully deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid team object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Deletes a team",
+        "tags": [
+          "team"
+        ]
+      },
+      "get": {
+        "description": "Returns a team by its ID.",
+        "operationId": "getTeam",
+        "parameters": [
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Team"
+                }
+              }
+            },
+            "description": "The team"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the team"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Gets one team",
+        "tags": [
+          "team"
+        ]
+      },
+      "post": {
+        "description": "Updates a team.",
+        "operationId": "updateTeam",
+        "parameters": [
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Team"
+              }
+            }
+          },
+          "description": "The team with updated values you want to update.",
+          "required": true,
+          "x-originalParamName": "team"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Team"
+                }
+              }
+            },
+            "description": "The updated team."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid team object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Updates a team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/teams/{id}/members": {
+      "put": {
+        "description": "Add a user to a team.",
+        "operationId": "addTeamMember",
+        "parameters": [
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.TeamMember"
+              }
+            }
+          },
+          "description": "The user to be added to a team.",
+          "required": true,
+          "x-originalParamName": "team"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.TeamMember"
+                }
+              }
+            },
+            "description": "The newly created member object"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid member object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the team"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Add a user to a team",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/teams/{id}/members/{userID}/admin": {
+      "post": {
+        "description": "If a user is team admin, this will make them member and vise-versa.",
+        "operationId": "toggleTeamMemberAdmin",
+        "parameters": [
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "userID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The member permission was successfully changed."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Toggle a team member's admin status",
+        "tags": [
+          "team"
+        ]
+      }
+    },
+    "/teams/{id}/members/{username}": {
+      "delete": {
+        "description": "Remove a user from a team. This will also revoke any access this user might have via that team. A user can remove themselves from the team if they are not the last user in the team.",
+        "operationId": "removeTeamMember",
+        "parameters": [
+          {
+            "description": "The ID of the team you want to remove th user from",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The username of the user you want to remove",
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The user was successfully removed from the team."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Remove a user from a team",
+        "tags": [
+          "team"
         ]
       }
     }

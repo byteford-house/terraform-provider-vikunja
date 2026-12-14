@@ -133,6 +133,10 @@ func (p *vikunjaProvider) setting(resp *provider.ConfigureResponse, name string,
 func (p *vikunjaProvider) Resources(context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
 		NewProjectResource,
+		NewWebhookResource,
+		NewTeamResource,
+		NewTeamMemberResource,
+		NewProjectShareResource,
 		NewProjectViewResource,
 		NewKanbanBucketResource,
 		NewLabelResource,
