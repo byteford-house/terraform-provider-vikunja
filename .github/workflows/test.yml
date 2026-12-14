@@ -93,10 +93,13 @@ jobs:
       - name: Release assets
         run: |
           ls dist
+          cat dist/terraform-provider-vikunja_*_SHA256SUMS
           # linux x4, freebsd x4, windows x2, darwin x2
           n=$(ls dist/terraform-provider-vikunja_*_*_*.zip | wc -l)
           echo "zip archives: $n"
           test "$n" -eq 12
           test -s dist/terraform-provider-vikunja_*_SHA256SUMS
-          test -s dist/terraform-provider-vikunja_*_manifest.json
-          cat dist/terraform-provider-vikunja_*_SHA256SUMS
+          # GoReleaser does not copy the manifest into dist/: the release
+          # step uploads it (release.extra_files) and SHA256SUMS lists it.
+          test -s terraform-registry-manifest.json
+          grep -q '_manifest.json$' dist/terraform-provider-vikunja_*_SHA256SUMS
