@@ -22,3 +22,19 @@ resource "vikunja_kanban_bucket" "blocked" {
   view_id    = vikunja_project_view.board.view_id
   title      = "Blocked"
 }
+
+# Choose which bucket receives new tasks and which one counts as done, instead
+# of Vikunja's To-Do and Done. Mark at most one bucket per view and marker.
+resource "vikunja_kanban_bucket" "backlog" {
+  project_id        = vikunja_project.home.id
+  view_id           = vikunja_project_view.board.view_id
+  title             = "Backlog"
+  is_default_bucket = true
+}
+
+resource "vikunja_kanban_bucket" "finished" {
+  project_id     = vikunja_project.home.id
+  view_id        = vikunja_project_view.board.view_id
+  title          = "Finished"
+  is_done_bucket = true
+}

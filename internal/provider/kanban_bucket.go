@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
@@ -19,6 +20,13 @@ type kanbanBucketModel struct {
 	Title     types.String  `tfsdk:"title"`
 	Limit     types.Int64   `tfsdk:"limit"`
 	Position  types.Float64 `tfsdk:"position"`
+	// IsDefaultBucket and IsDoneBucket are settings of the configuration, not
+	// something the bucket API returns: they live on the view
+	// (default_bucket_id, done_bucket_id). fromAPI leaves them alone. They are
+	// optional and not computed, so a state written before they existed
+	// (null) and an unset configuration plan no change.
+	IsDefaultBucket types.Bool `tfsdk:"is_default_bucket"`
+	IsDoneBucket    types.Bool `tfsdk:"is_done_bucket"`
 }
 
 // fromAPI copies an API bucket into the model. The project and view ids come
@@ -74,4 +82,92 @@ func getBucket(ctx context.Context, c *client.ClientWithResponses, projectID, vi
 		}
 	}
 	return nil, nil
+}
+
+// viewMu serialises the read-modify-write of a view's bucket ids. Terraform
+// applies independent buckets of one view in parallel, and each marker is a
+// GET of the whole view followed by an update of it: without the lock the
+// second update would put back the id that the first one just set. The
+// provider is one process per Terraform run, so one lock is enough.
+var viewMu sync.Mutex
+
+// markerWords names the markers that are set, for error messages.
+func (m *kanbanBucketModel) markerWords() string {
+	switch {
+	case m.IsDefaultBucket.ValueBool() && m.IsDoneBucket.ValueBool():
+		return "default and done bucket"
+	case m.IsDefaultBucket.ValueBool():
+		return "default bucket"
+	default:
+		return "done bucket"
+	}
+}
+
+// setViewMarkers makes the bucket the default and/or the done bucket of its
+// view. It does nothing when neither is wanted, and no update when the view
+// already points at the bucket. The update is the view as Vikunja returned
+// it with only the bucket ids changed: Vikunja's update replaces the filter
+// and the bucket configuration with what it is sent, so a partial body would
+// reset them.
+func setViewMarkers(ctx context.Context, c *client.ClientWithResponses, projectID, viewID, bucketID int64, setDefault, setDone bool) error {
+	if !setDefault && !setDone {
+		return nil
+	}
+	viewMu.Lock()
+	defer viewMu.Unlock()
+
+	v, err := getProjectView(ctx, c, projectID, viewID)
+	if err != nil {
+		return err
+	}
+	if v == nil {
+		return fmt.Errorf("view %d of project %d does not exist", viewID, projectID)
+	}
+	id := int(bucketID)
+	changed := false
+	if setDefault && (v.DefaultBucketId == nil || *v.DefaultBucketId != id) {
+		v.DefaultBucketId, changed = &id, true
+	}
+	if setDone && (v.DoneBucketId == nil || *v.DoneBucketId != id) {
+		v.DoneBucketId, changed = &id, true
+	}
+	if !changed {
+		return nil
+	}
+	out, err := c.UpdateProjectViewWithResponse(ctx, int(projectID), int(viewID), *v)
+	if err != nil {
+		return err
+	}
+	if out.StatusCode() != http.StatusOK {
+		return fmt.Errorf("updating view %d of project %d: %s", viewID, projectID, describeStatus(out.StatusCode(), out.Body))
+	}
+	return nil
+}
+
+// dropStaleMarkers reads the view of a bucket whose state says it is the
+// default or done bucket, and sets the flag to false when the view points at
+// another bucket now (changed in the web UI, or moved by another bucket
+// resource), so that the next plan shows the difference. A flag that is null
+// or false is not managed and costs no request.
+func (m *kanbanBucketModel) dropStaleMarkers(ctx context.Context, c *client.ClientWithResponses) error {
+	if !m.IsDefaultBucket.ValueBool() && !m.IsDoneBucket.ValueBool() {
+		return nil
+	}
+	v, err := getProjectView(ctx, c, m.ProjectID.ValueInt64(), m.ViewID.ValueInt64())
+	if err != nil {
+		return err
+	}
+	// A view that is gone has no marker (and the bucket is gone with it).
+	var defaultID, doneID *int
+	if v != nil {
+		defaultID, doneID = v.DefaultBucketId, v.DoneBucketId
+	}
+	points := func(id *int) bool { return id != nil && int64(*id) == m.BucketID.ValueInt64() }
+	if m.IsDefaultBucket.ValueBool() && !points(defaultID) {
+		m.IsDefaultBucket = types.BoolValue(false)
+	}
+	if m.IsDoneBucket.ValueBool() && !points(doneID) {
+		m.IsDoneBucket = types.BoolValue(false)
+	}
+	return nil
 }

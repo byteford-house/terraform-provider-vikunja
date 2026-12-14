@@ -17,7 +17,9 @@ Destroying an imported view deletes it in Vikunja.
 
 A new `kanban` view gets three buckets (To-Do, Doing, Done) from Vikunja, with
 To-Do as the default bucket and Done as the done bucket. They are not
-Terraform resources unless you import them, see `vikunja_kanban_bucket`.
+Terraform resources unless you import them, see `vikunja_kanban_bucket`. To
+choose other default and done buckets, set `is_default_bucket` and
+`is_done_bucket` on buckets you declare there.
 
 ## Example
 
@@ -62,9 +64,21 @@ resource "vikunja_project_view" "board" {
 - `view_id` (number): numeric id of the view. Use it as `view_id` of a
   `vikunja_kanban_bucket`.
 - `default_bucket_id` (number): kanban views only; the bucket that receives new
-  tasks. Set by Vikunja, null for other kinds.
+  tasks. Read-only here: Vikunja sets it to To-Do on a new view, and a
+  `vikunja_kanban_bucket` with `is_default_bucket = true` changes it. Null for
+  other kinds, and for a kanban view that has none (Vikunja resets it when that
+  bucket is deleted).
 - `done_bucket_id` (number): kanban views only; the bucket whose tasks count as
-  done. Set by Vikunja, null for other kinds.
+  done. Read-only here: Vikunja sets it to Done on a new view, and a
+  `vikunja_kanban_bucket` with `is_done_bucket = true` changes it. Null for
+  other kinds, and for a kanban view that has none.
+
+A bucket that is marked in the same apply changes the view after the view
+resource was applied, so these two attributes show the new bucket at the next
+refresh (the next `terraform plan` or `apply`), not in the apply that moved it.
+The plan stays empty. They are not arguments because a bucket needs the
+`view_id` of its view: a view that pointed at a bucket would be a dependency
+cycle.
 
 ## Import
 

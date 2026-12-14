@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -41,7 +42,8 @@ func (r *kanbanBucketResource) Schema(_ context.Context, _ resource.SchemaReques
 	resp.Schema = schema.Schema{
 		Description: "A bucket (column) of a kanban view. Vikunja creates three buckets (To-Do, Doing, Done) with every " +
 			"kanban view, including the one that comes with a new project; this resource always adds another bucket " +
-			"and leaves those alone. To manage one of them, import it. Vikunja refuses to delete the last bucket of a view.",
+			"and leaves those alone. To manage one of them, import it. Vikunja refuses to delete the last bucket of a view. " +
+			"`is_default_bucket` and `is_done_bucket` choose which bucket of the view receives new tasks and which one counts as done.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "`<project_id>/<view_id>/<bucket_id>`. This is also the import id: " +
@@ -82,6 +84,24 @@ func (r *kanbanBucketResource) Schema(_ context.Context, _ resource.SchemaReques
 				Computed:      true,
 				PlanModifiers: []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
 			},
+			"is_default_bucket": schema.BoolAttribute{
+				Description: "Kanban views only. When true, this bucket becomes the view's default bucket (`default_bucket_id` of the " +
+					"`vikunja_project_view`): the bucket that receives new tasks. Mark at most one bucket of a view; with two marked, " +
+					"the plan never becomes empty because each apply moves the setting to the bucket applied last. " +
+					"When false or unset the provider does not touch the view's setting, which stays on the bucket it points at " +
+					"(Vikunja's To-Do bucket of a new view) until another bucket of the view is marked true. " +
+					"Vikunja resets the setting when the marked bucket is deleted.",
+				Optional: true,
+			},
+			"is_done_bucket": schema.BoolAttribute{
+				Description: "Kanban views only. When true, this bucket becomes the view's done bucket (`done_bucket_id` of the " +
+					"`vikunja_project_view`): tasks moved here count as done, and tasks marked done move here. Mark at most one " +
+					"bucket of a view; with two marked, the plan never becomes empty because each apply moves the setting to the " +
+					"bucket applied last. When false or unset the provider does not touch the view's setting, which stays on the " +
+					"bucket it points at (Vikunja's Done bucket of a new view) until another bucket of the view is marked true. " +
+					"Vikunja resets the setting when the marked bucket is deleted.",
+				Optional: true,
+			},
 		},
 	}
 }
@@ -117,6 +137,23 @@ func (r *kanbanBucketResource) Create(ctx context.Context, req resource.CreateRe
 	}
 	plan.fromAPI(projectID, viewID, out.JSON201)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// The state is saved first: a failure here leaves the created bucket
+	// tainted for the next apply instead of orphaning it.
+	r.setMarkers(ctx, &plan, &resp.Diagnostics)
+}
+
+// setMarkers makes the bucket the view's default and/or done bucket as the
+// plan says; see setViewMarkers.
+func (r *kanbanBucketResource) setMarkers(ctx context.Context, plan *kanbanBucketModel, diags *diag.Diagnostics) {
+	setDefault, setDone := plan.IsDefaultBucket.ValueBool(), plan.IsDoneBucket.ValueBool()
+	err := setViewMarkers(ctx, r.client, plan.ProjectID.ValueInt64(), plan.ViewID.ValueInt64(), plan.BucketID.ValueInt64(), setDefault, setDone)
+	if err != nil {
+		diags.AddError(fmt.Sprintf("Setting the %s of the view failed", plan.markerWords()),
+			fmt.Sprintf("The bucket %d exists, but the view was not updated: %s", plan.BucketID.ValueInt64(), scrub(err.Error())))
+	}
 }
 
 func (r *kanbanBucketResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -137,6 +174,10 @@ func (r *kanbanBucketResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 	state.fromAPI(projectID, viewID, b)
+	if err := state.dropStaleMarkers(ctx, r.client); err != nil {
+		resp.Diagnostics.AddError("Reading kanban bucket failed", scrub(err.Error()))
+		return
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
@@ -159,6 +200,10 @@ func (r *kanbanBucketResource) Update(ctx context.Context, req resource.UpdateRe
 	}
 	plan.fromAPI(projectID, viewID, out.JSON200)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	r.setMarkers(ctx, &plan, &resp.Diagnostics)
 }
 
 func (r *kanbanBucketResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

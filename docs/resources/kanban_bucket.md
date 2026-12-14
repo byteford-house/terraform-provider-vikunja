@@ -20,6 +20,51 @@ Vikunja refuses to delete the last bucket of a view (HTTP 412). If you manage
 every bucket of a view with Terraform, destroy the view (or keep one bucket)
 instead of removing all buckets.
 
+## Default and done bucket
+
+A kanban view has a default bucket (it receives new tasks) and a done bucket
+(tasks moved there count as done, and tasks marked done move there). Vikunja
+sets them to To-Do and Done when it creates the view. To choose other buckets
+declare them on the buckets themselves:
+
+- `is_default_bucket = true` makes the bucket the view's default bucket.
+- `is_done_bucket = true` makes it the view's done bucket.
+
+The markers are on the bucket and not on `vikunja_project_view` on purpose: a
+bucket needs the `view_id` of its view, so a view that pointed at a bucket
+would be a dependency cycle. `vikunja_project_view` shows the result in its
+read-only `default_bucket_id` and `done_bucket_id`.
+
+Rules:
+
+- A bucket can have both markers.
+- Mark at most one bucket per view and marker. The provider cannot see the
+  other buckets while it validates one, so two buckets of a view that are both
+  marked default (or both done) are not rejected at plan time. Both are
+  applied, the one applied last wins, and the other bucket's flag is then
+  reported as changed at the next refresh, so the plan is never empty. Remove
+  one of the flags.
+- `false` and unset mean the same: the provider does not touch that setting of
+  the view. It stays where it is (To-Do and Done on a new view) until another
+  bucket is marked true. Removing a marker from the configuration therefore
+  does not move the view's setting back; mark another bucket to move it.
+- Moving a marker to another bucket is a normal apply: the new bucket sets the
+  view, the old one just loses its flag in state.
+- If the view's setting is changed outside Terraform (web UI) so that it no
+  longer points at a bucket that is marked true, the next refresh reports the
+  flag as `false` and the plan shows the change; applying it sets the view
+  back.
+- Destroying the marked bucket deletes it, and Vikunja resets that setting on
+  the view (the view then has no default or done bucket, and
+  `vikunja_project_view` shows `null` for it after the next refresh). Apply and
+  plan keep working. Mark another bucket first if the view needs one.
+- Marking a bucket updates the view with the view as Vikunja returned it and
+  only the bucket id changed, so the title, filter and position that
+  `vikunja_project_view` manages are kept.
+- Both attributes are write-only configuration, not something the bucket API
+  returns: an imported bucket has them null, and Terraform shows no change for
+  state written before they existed.
+
 ## Example
 
 ```hcl
@@ -34,6 +79,22 @@ resource "vikunja_kanban_bucket" "review" {
   view_id    = vikunja_project_view.board.view_id
   title      = "Review"
   limit      = 3
+}
+
+# Make "Backlog" the bucket that receives new tasks and "Finished" the one that
+# counts as done, instead of Vikunja's To-Do and Done.
+resource "vikunja_kanban_bucket" "backlog" {
+  project_id        = vikunja_project.home.id
+  view_id           = vikunja_project_view.board.view_id
+  title             = "Backlog"
+  is_default_bucket = true
+}
+
+resource "vikunja_kanban_bucket" "finished" {
+  project_id     = vikunja_project.home.id
+  view_id        = vikunja_project_view.board.view_id
+  title          = "Finished"
+  is_done_bucket = true
 }
 ```
 
@@ -50,6 +111,12 @@ resource "vikunja_kanban_bucket" "review" {
   default) is no limit.
 - `position` (number, optional): position in the view, ascending from left to
   right. Vikunja picks one when unset.
+- `is_default_bucket` (bool, optional): make this bucket the view's default
+  bucket (`default_bucket_id`), the one that receives new tasks. Unset or
+  `false`: the view's setting is not touched. See "Default and done bucket".
+- `is_done_bucket` (bool, optional): make this bucket the view's done bucket
+  (`done_bucket_id`), the one whose tasks count as done. Unset or `false`: the
+  view's setting is not touched. See "Default and done bucket".
 
 ## Attributes
 
