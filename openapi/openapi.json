@@ -1,0 +1,3065 @@
+{
+  "components": {
+    "schemas": {
+      "admin.IsAdminPatch": {
+        "properties": {
+          "is_admin": {
+            "description": "Pointer to distinguish \"omitted\" from false; an empty body would silently demote otherwise.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "admin.OwnerPatch": {
+        "properties": {
+          "owner_id": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "admin.StatusPatch": {
+        "properties": {
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.Status"
+              }
+            ],
+            "description": "Pointer to distinguish \"omitted\" from StatusActive; an empty body would silently re-enable otherwise."
+          }
+        },
+        "type": "object"
+      },
+      "auth.Token": {
+        "properties": {
+          "token": {
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "background.Image": {
+        "properties": {
+          "blur_hash": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "info": {
+            "description": "This can be used to supply extra information from an image provider to clients"
+          },
+          "thumb": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "code_vikunja_io_api_pkg_modules_auth_openid.Provider": {
+        "properties": {
+          "auth_url": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "email_fallback": {
+            "type": "boolean"
+          },
+          "force_user_info": {
+            "type": "boolean"
+          },
+          "key": {
+            "type": "string"
+          },
+          "logout_url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "username_fallback": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "csv.ColumnMapping": {
+        "properties": {
+          "attribute": {
+            "$ref": "#/components/schemas/csv.TaskAttribute"
+          },
+          "column_index": {
+            "type": "integer"
+          },
+          "column_name": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "csv.DetectionResult": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "date_format": {
+            "type": "string"
+          },
+          "delimiter": {
+            "type": "string"
+          },
+          "preview_rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "quote_char": {
+            "type": "string"
+          },
+          "suggested_mapping": {
+            "items": {
+              "$ref": "#/components/schemas/csv.ColumnMapping"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "csv.PreviewResult": {
+        "properties": {
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/csv.PreviewTask"
+            },
+            "type": "array"
+          },
+          "total_rows": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "csv.PreviewTask": {
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "due_date": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": "string"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "project": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "csv.TaskAttribute": {
+        "enum": [
+          "title",
+          "description",
+          "due_date",
+          "start_date",
+          "end_date",
+          "done",
+          "priority",
+          "labels",
+          "project",
+          "reminder",
+          "ignore"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "AttrTitle",
+          "AttrDescription",
+          "AttrDueDate",
+          "AttrStartDate",
+          "AttrEndDate",
+          "AttrDone",
+          "AttrPriority",
+          "AttrLabels",
+          "AttrProject",
+          "AttrReminder",
+          "AttrIgnore"
+        ]
+      },
+      "files.File": {
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "handler.AuthURL": {
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "license.Info": {
+        "properties": {
+          "expires_at": {
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "last_check_failed": {
+            "type": "boolean"
+          },
+          "licensed": {
+            "type": "boolean"
+          },
+          "max_users": {
+            "type": "integer"
+          },
+          "validated_at": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "microsofttodo.Migration": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "migration.ErrorKind": {
+        "enum": [
+          "reported",
+          "interrupted",
+          "credentials",
+          "queue",
+          "upload",
+          "detail"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "ErrorKindReported",
+          "ErrorKindInterrupted",
+          "ErrorKindCredentials",
+          "ErrorKindQueue",
+          "ErrorKindUpload",
+          "ErrorKindDetail"
+        ]
+      },
+      "migration.Status": {
+        "properties": {
+          "error_kind": {
+            "$ref": "#/components/schemas/migration.ErrorKind"
+          },
+          "error_message": {
+            "type": "string"
+          },
+          "finished_at": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "migrator_name": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.APIPermissions": {
+        "additionalProperties": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "models.APIToken": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this api key was created. You cannot change this value.",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "The date when this key expires.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this api key.",
+            "type": "integer"
+          },
+          "owner_id": {
+            "description": "The user ID of the token owner. When creating a token for a bot user, set this\nto the bot's ID. If omitted, defaults to the authenticated user.",
+            "type": "integer"
+          },
+          "permissions": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.APIPermissions"
+              }
+            ],
+            "description": "The permissions this token has. Possible values are available via the /routes endpoint and consist of the keys of the list from that endpoint. For example, if the token should be able to read all tasks as well as update existing tasks, you should add `{\"tasks\":[\"read_all\",\"update\"]}`."
+          },
+          "title": {
+            "description": "A human-readable name for this token",
+            "minLength": 1,
+            "type": "string"
+          },
+          "token": {
+            "description": "The actual api key. Only visible after creation.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.APITokenRoute": {
+        "additionalProperties": {
+          "$ref": "#/components/schemas/models.RouteDetail"
+        },
+        "type": "object"
+      },
+      "models.Bucket": {
+        "properties": {
+          "count": {
+            "description": "The number of tasks currently in this bucket",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this bucket was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who initially created the bucket."
+          },
+          "id": {
+            "description": "The unique, numeric id of this bucket.",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many tasks can be at the same time on this board max",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "position": {
+            "description": "The position this bucket has when querying all buckets. See the tasks.position property on how to use this.",
+            "type": "number"
+          },
+          "project_view_id": {
+            "description": "The project view this bucket belongs to.",
+            "type": "integer"
+          },
+          "tasks": {
+            "description": "All tasks which belong to this bucket.",
+            "items": {
+              "$ref": "#/components/schemas/models.Task"
+            },
+            "type": "array"
+          },
+          "title": {
+            "description": "The title of this bucket.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this bucket was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.BulkAssignees": {
+        "properties": {
+          "assignees": {
+            "description": "A project with all assignees",
+            "items": {
+              "$ref": "#/components/schemas/user.User"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "models.BulkTask": {
+        "properties": {
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "task_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/models.Task"
+            },
+            "type": "array"
+          },
+          "values": {
+            "$ref": "#/components/schemas/models.Task"
+          }
+        },
+        "type": "object"
+      },
+      "models.CreateUserBody": {
+        "properties": {
+          "email": {
+            "description": "The user's email address",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "is_admin": {
+            "description": "Mark the new user as an instance admin.",
+            "type": "boolean"
+          },
+          "language": {
+            "description": "The language of the new user. Must be a valid IETF BCP 47 language code and exist in Vikunja.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The full name of the new user. Optional.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The user's password in clear text. Only used when registering the user. The maximum limi is 72 bytes, which may be less than 72 characters. This is due to the limit in the bcrypt hashing algorithm used to store passwords in Vikunja.",
+            "maxLength": 72,
+            "minLength": 8,
+            "type": "string"
+          },
+          "skip_email_confirm": {
+            "description": "Activate the new user immediately without email confirmation.",
+            "type": "boolean"
+          },
+          "username": {
+            "description": "The user's username. Cannot contain anything that looks like an url or whitespaces.",
+            "maxLength": 250,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.DatabaseNotifications": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this notification was created. You cannot change this value.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this notification.",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of the notification",
+            "type": "string"
+          },
+          "notification": {
+            "description": "The actual content of the notification."
+          },
+          "read": {
+            "description": "Whether or not to mark this notification as read or unread.\nTrue is read, false is unread.",
+            "type": "boolean"
+          },
+          "read_at": {
+            "description": "When this notification is marked as read, this will be updated with the current timestamp.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.Label": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this label was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this label"
+          },
+          "description": {
+            "description": "The label description.",
+            "type": "string"
+          },
+          "hex_color": {
+            "description": "The color this label has in hex format.",
+            "maxLength": 7,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this label.",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title of the label. You'll see this one on tasks associated with it.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this label was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.LabelTask": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "label_id": {
+            "description": "The label id you want to associate with a task.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.LabelTaskBulk": {
+        "properties": {
+          "labels": {
+            "description": "All labels you want to update at once.",
+            "items": {
+              "$ref": "#/components/schemas/models.Label"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "models.LinkSharing": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this project was shared. You cannot change this value.",
+            "type": "string"
+          },
+          "hash": {
+            "description": "The public id to get this shared project",
+            "type": "string"
+          },
+          "id": {
+            "description": "The ID of the shared thing",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of this link share. All actions someone takes while being authenticated with that link will appear with that name.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The password of this link share. You can only set it, not retrieve it after the link share has been created.",
+            "type": "string"
+          },
+          "permission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Permission"
+              }
+            ],
+            "default": 0,
+            "description": "The permission this project is shared with. 0 = Read only, 1 = Read \u0026 Write, 2 = Admin. See the docs for more details.",
+            "maximum": 2
+          },
+          "shared_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who shared this project"
+          },
+          "sharing_type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.SharingType"
+              }
+            ],
+            "default": 0,
+            "description": "The kind of this link. 0 = undefined, 1 = without password, 2 = with password.",
+            "maximum": 2
+          },
+          "updated": {
+            "description": "A timestamp when this share was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.Message": {
+        "properties": {
+          "message": {
+            "description": "A standard message.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.Overview": {
+        "properties": {
+          "license": {
+            "$ref": "#/components/schemas/license.Info"
+          },
+          "projects": {
+            "type": "integer"
+          },
+          "shares": {
+            "$ref": "#/components/schemas/models.ShareCounts"
+          },
+          "tasks": {
+            "type": "integer"
+          },
+          "teams": {
+            "type": "integer"
+          },
+          "users": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.Permission": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enum-varnames": [
+          "PermissionRead",
+          "PermissionWrite",
+          "PermissionAdmin"
+        ]
+      },
+      "models.Project": {
+        "properties": {
+          "background_blur_hash": {
+            "description": "Contains a very small version of the project background to use as a blurry preview until the actual background is loaded. Check out https://blurha.sh/ to learn how it works.",
+            "type": "string"
+          },
+          "background_information": {
+            "description": "Holds extra information about the background set since some background providers require attribution or similar. If not null, the background can be accessed at /projects/{projectID}/background"
+          },
+          "created": {
+            "description": "A timestamp when this project was created. You cannot change this value.",
+            "type": "string"
+          },
+          "deleted_at": {
+            "description": "When this project was moved to the trash. Trashed projects are removed permanently 30 days later.",
+            "type": "string"
+          },
+          "deleted_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who moved this project to the trash. Only present on trashed projects."
+          },
+          "description": {
+            "description": "The description of the project.",
+            "type": "string"
+          },
+          "hex_color": {
+            "description": "The hex color of this project",
+            "maxLength": 7,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this project.",
+            "type": "integer"
+          },
+          "identifier": {
+            "description": "The unique project short identifier. Used to build task identifiers.",
+            "maxLength": 10,
+            "type": "string"
+          },
+          "is_archived": {
+            "description": "Whether a project is archived.",
+            "type": "boolean"
+          },
+          "is_favorite": {
+            "description": "True if a project is a favorite. Favorite projects show up in a separate parent project. This value depends on the user making the call to the api.",
+            "type": "boolean"
+          },
+          "max_permission": {
+            "$ref": "#/components/schemas/models.Permission"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this project."
+          },
+          "parent_project_id": {
+            "type": "integer"
+          },
+          "position": {
+            "description": "The position this project has when querying all projects. See the tasks.position property on how to use this.",
+            "type": "number"
+          },
+          "subscription": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Subscription"
+              }
+            ],
+            "description": "The subscription status for the user reading this project. You can only read this property, use the subscription endpoints to modify it.\nWill only returned when retreiving one project."
+          },
+          "title": {
+            "description": "The title of the project. You'll see this in the overview.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this project was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/models.ProjectView"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "models.ProjectDuplicate": {
+        "properties": {
+          "duplicate_shares": {
+            "description": "Whether to copy the project's shares to the duplicate",
+            "type": "boolean"
+          },
+          "duplicated_project": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Project"
+              }
+            ],
+            "description": "The copied project"
+          },
+          "parent_project_id": {
+            "description": "The target parent project",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.ProjectUser": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this relation was created. You cannot change this value.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this project \u003c-\u003e user relation.",
+            "type": "integer"
+          },
+          "permission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Permission"
+              }
+            ],
+            "default": 0,
+            "description": "The permission this user has. 0 = Read only, 1 = Read \u0026 Write, 2 = Admin. See the docs for more details.",
+            "maximum": 2
+          },
+          "updated": {
+            "description": "A timestamp when this relation was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.ProjectView": {
+        "properties": {
+          "bucket_configuration": {
+            "description": "When the bucket configuration mode is not `manual`, this field holds the options of that configuration.",
+            "items": {
+              "$ref": "#/components/schemas/models.ProjectViewBucketConfiguration"
+            },
+            "type": "array"
+          },
+          "bucket_configuration_mode": {
+            "description": "The bucket configuration mode. Can be `none`, `manual` or `filter`. `manual` allows to move tasks between buckets as you normally would. `filter` creates buckets based on a filter for each bucket.",
+            "enum": [
+              "none",
+              "manual",
+              "filter"
+            ],
+            "type": "string"
+          },
+          "created": {
+            "description": "A timestamp when this reaction was created. You cannot change this value.",
+            "type": "string"
+          },
+          "default_bucket_id": {
+            "description": "The ID of the bucket where new tasks without a bucket are added to. By default, this is the leftmost bucket in a view.",
+            "type": "integer"
+          },
+          "done_bucket_id": {
+            "description": "If tasks are moved to the done bucket, they are marked as done. If they are marked as done individually, they are moved into the done bucket.",
+            "type": "integer"
+          },
+          "filter": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.TaskCollection"
+              }
+            ],
+            "description": "The filter query to match tasks by. Check out https://vikunja.io/docs/filters for a full explanation."
+          },
+          "id": {
+            "description": "The unique numeric id of this view",
+            "type": "integer"
+          },
+          "position": {
+            "description": "The position of this view in the list. The list of all views will be sorted by this parameter.",
+            "type": "number"
+          },
+          "project_id": {
+            "description": "The project this view belongs to",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title of this view",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this view was updated. You cannot change this value.",
+            "type": "string"
+          },
+          "view_kind": {
+            "description": "The kind of this view. Can be `list`, `gantt`, `table` or `kanban`.",
+            "enum": [
+              "list",
+              "gantt",
+              "table",
+              "kanban"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.ProjectViewBucketConfiguration": {
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/models.TaskCollection"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.Reaction": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this reaction was created. You cannot change this value.",
+            "type": "string"
+          },
+          "user": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who reacted"
+          },
+          "value": {
+            "description": "The actual reaction. This can be any valid utf character or text, up to a length of 20.",
+            "maxLength": 20,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.ReactionMap": {
+        "additionalProperties": {
+          "items": {
+            "$ref": "#/components/schemas/user.User"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "models.RelatedTaskMap": {
+        "additionalProperties": {
+          "items": {
+            "$ref": "#/components/schemas/models.Task"
+          },
+          "type": "array"
+        },
+        "type": "object"
+      },
+      "models.RelationKind": {
+        "enum": [
+          "unknown",
+          "subtask",
+          "parenttask",
+          "related",
+          "duplicateof",
+          "duplicates",
+          "blocking",
+          "blocked",
+          "precedes",
+          "follows",
+          "copiedfrom",
+          "copiedto"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "RelationKindUnknown",
+          "RelationKindSubtask",
+          "RelationKindParenttask",
+          "RelationKindRelated",
+          "RelationKindDuplicateOf",
+          "RelationKindDuplicates",
+          "RelationKindBlocking",
+          "RelationKindBlocked",
+          "RelationKindPreceeds",
+          "RelationKindFollows",
+          "RelationKindCopiedFrom",
+          "RelationKindCopiedTo"
+        ]
+      },
+      "models.ReminderRelation": {
+        "enum": [
+          "due_date",
+          "start_date",
+          "end_date"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "ReminderRelationDueDate",
+          "ReminderRelationStartDate",
+          "ReminderRelationEndDate"
+        ]
+      },
+      "models.RouteDetail": {
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.SavedFilter": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this filter was created. You cannot change this value.",
+            "type": "string"
+          },
+          "description": {
+            "description": "The description of the filter",
+            "type": "string"
+          },
+          "filters": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.TaskCollection"
+              }
+            ],
+            "description": "The actual filters this filter contains"
+          },
+          "id": {
+            "description": "The unique numeric id of this saved filter",
+            "type": "integer"
+          },
+          "is_favorite": {
+            "description": "True if the filter is a favorite. Favorite filters show up in a separate parent project together with favorite projects.",
+            "type": "boolean"
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who owns this filter"
+          },
+          "title": {
+            "description": "The title of the filter.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this filter was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.ShareCounts": {
+        "properties": {
+          "link_shares": {
+            "type": "integer"
+          },
+          "team_shares": {
+            "type": "integer"
+          },
+          "user_shares": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.SharingType": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enum-varnames": [
+          "SharingTypeUnknown",
+          "SharingTypeWithoutPassword",
+          "SharingTypeWithPassword"
+        ]
+      },
+      "models.Subscription": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this subscription was created. You cannot change this value.",
+            "type": "string"
+          },
+          "entity": {
+            "type": "integer"
+          },
+          "entity_id": {
+            "description": "The id of the entity to subscribe to.",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The numeric ID of the subscription",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.Task": {
+        "properties": {
+          "assignees": {
+            "description": "An array of users who are assigned to this task",
+            "items": {
+              "$ref": "#/components/schemas/user.User"
+            },
+            "type": "array"
+          },
+          "attachments": {
+            "description": "All attachments this task has. This property is read-onlym, you must use the separate endpoint to add attachments to a task.",
+            "items": {
+              "$ref": "#/components/schemas/models.TaskAttachment"
+            },
+            "type": "array"
+          },
+          "bucket_id": {
+            "description": "The bucket id. Will only be populated when the task is accessed via a view with buckets.\nCan be used to move a task between buckets. In that case, the new bucket must be in the same view as the old one.",
+            "type": "integer"
+          },
+          "buckets": {
+            "description": "All buckets across all views this task is part of. Only present when fetching tasks with the `expand` parameter set to `buckets`.",
+            "items": {
+              "$ref": "#/components/schemas/models.Bucket"
+            },
+            "type": "array"
+          },
+          "comment_count": {
+            "description": "Comment count of this task. Only present when fetching tasks with the `expand` parameter set to `comment_count`.",
+            "type": "integer"
+          },
+          "comments": {
+            "description": "All comments of this task. Only present when fetching tasks with the `expand` parameter set to `comments`.",
+            "items": {
+              "$ref": "#/components/schemas/models.TaskComment"
+            },
+            "type": "array"
+          },
+          "cover_image_attachment_id": {
+            "description": "If this task has a cover image, the field will return the id of the attachment that is the cover image.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who initially created the task."
+          },
+          "deleted_at": {
+            "description": "A timestamp when this task was deleted. Soft-deleted tasks are kept for 30 days before they are removed permanently.\nomitzero keeps the field out of the JSON of regular tasks — it only ever appears on soft-deleted ones (the later trash listing).",
+            "type": "string"
+          },
+          "deleted_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "Null for tasks soft-deleted before this was tracked."
+          },
+          "description": {
+            "description": "The task description.",
+            "type": "string"
+          },
+          "done": {
+            "description": "Whether a task is done or not.",
+            "type": "boolean"
+          },
+          "done_at": {
+            "description": "The time when a task was marked as done. This field is system-controlled and cannot be set via API.",
+            "type": "string"
+          },
+          "due_date": {
+            "description": "The time when the task is due.",
+            "type": "string"
+          },
+          "end_date": {
+            "description": "When this task ends.",
+            "type": "string"
+          },
+          "hex_color": {
+            "description": "The task color in hex",
+            "maxLength": 7,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this task.",
+            "type": "integer"
+          },
+          "identifier": {
+            "description": "The task identifier, based on the project identifier and the task's index",
+            "type": "string"
+          },
+          "index": {
+            "description": "The task index, calculated per project",
+            "type": "integer"
+          },
+          "is_favorite": {
+            "description": "True if a task is a favorite task. Favorite tasks show up in a separate \"Important\" project. This value depends on the user making the call to the api.",
+            "type": "boolean"
+          },
+          "is_unread": {
+            "type": "boolean"
+          },
+          "labels": {
+            "description": "An array of labels which are associated with this task. This property is read-only, you must use the separate endpoint to add labels to a task.",
+            "items": {
+              "$ref": "#/components/schemas/models.Label"
+            },
+            "type": "array"
+          },
+          "percent_done": {
+            "description": "Determines how far a task is left from being done",
+            "type": "number"
+          },
+          "position": {
+            "description": "The position of the task - any task project can be sorted as usual by this parameter.\nWhen accessing tasks via views with buckets, this is primarily used to sort them based on a range.\nPositions are always saved per view. They will automatically be set if you request the tasks through a view\nendpoint, otherwise they will always be 0. To update them, take a look at the Task Position endpoint.",
+            "type": "number"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/models.TaskPosition"
+            },
+            "type": "array"
+          },
+          "priority": {
+            "description": "The task priority. Can be anything you want, it is possible to sort by this later.",
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "The project this task belongs to.\nMust precede done/due_date: xorm orders composite index columns by struct field order.",
+            "type": "integer"
+          },
+          "reactions": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.ReactionMap"
+              }
+            ],
+            "description": "Reactions on that task."
+          },
+          "related_tasks": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.RelatedTaskMap"
+              }
+            ],
+            "description": "All related tasks, grouped by their relation kind"
+          },
+          "reminders": {
+            "description": "An array of reminders that are associated with this task.",
+            "items": {
+              "$ref": "#/components/schemas/models.TaskReminder"
+            },
+            "type": "array"
+          },
+          "repeat_after": {
+            "description": "An amount in seconds this task repeats itself. If this is set, when marking the task as done, it will mark itself as \"undone\" and then increase all remindes and the due date by its amount.",
+            "type": "integer"
+          },
+          "repeat_mode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.TaskRepeatMode"
+              }
+            ],
+            "description": "Can have three possible values which will trigger when the task is marked as done: 0 = repeats after the amount specified in repeat_after, 1 = repeats all dates each months (ignoring repeat_after), 3 = repeats from the current date rather than the last set date."
+          },
+          "start_date": {
+            "description": "When this task starts.",
+            "type": "string"
+          },
+          "subscription": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Subscription"
+              }
+            ],
+            "description": "The subscription status for the user reading this task. You can only read this property, use the subscription endpoints to modify it.\nWill only returned when retrieving one task."
+          },
+          "time_entries_count": {
+            "description": "Time entry count of this task. Only present when fetching tasks with the `expand` parameter set to `time_entries_count`.",
+            "type": "integer"
+          },
+          "title": {
+            "description": "The task text. This is what you'll see in the project.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskAssginee": {
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "user_id": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskAttachment": {
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/user.User"
+          },
+          "file": {
+            "$ref": "#/components/schemas/files.File"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "task_id": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskBucket": {
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/models.Bucket"
+          },
+          "bucket_id": {
+            "type": "integer"
+          },
+          "project_view_id": {
+            "description": "The view this bucket belongs to. Combined with TaskID this forms a\nunique index.",
+            "type": "integer"
+          },
+          "task": {
+            "$ref": "#/components/schemas/models.Task"
+          },
+          "task_id": {
+            "description": "The task which belongs to the bucket. Together with ProjectViewID\nthis field is part of a unique index to prevent duplicates.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskCollection": {
+        "properties": {
+          "filter": {
+            "description": "The filter query to match tasks by. Check out https://vikunja.io/docs/filters for a full explanation.",
+            "type": "string"
+          },
+          "filter_include_nulls": {
+            "description": "If set to true, the result will also include null values",
+            "type": "boolean"
+          },
+          "order_by": {
+            "description": "The query parameter to order the items by. This can be either asc or desc, with asc being the default.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "s": {
+            "type": "string"
+          },
+          "sort_by": {
+            "description": "The query parameter to sort by. This is for ex. done, priority, etc.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskComment": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/user.User"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "reactions": {
+            "$ref": "#/components/schemas/models.ReactionMap"
+          },
+          "updated": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskDuplicate": {
+        "properties": {
+          "duplicated_task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Task"
+              }
+            ],
+            "description": "The duplicated task"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskPosition": {
+        "properties": {
+          "position": {
+            "description": "The position of the task - any task project can be sorted as usual by this parameter.\nWhen accessing tasks via kanban buckets, this is primarily used to sort them based on a range\nWe're using a float64 here to make it possible to put any task within any two other tasks (by changing the number).\nYou would calculate the new position between two tasks with something like task3.position = (task2.position - task1.position) / 2.\nA 64-Bit float leaves plenty of room to initially give tasks a position with 2^16 difference to the previous task\nwhich also leaves a lot of room for rearranging and sorting later.\nPositions are always saved per view. They will automatically be set if you request the tasks through a view\nendpoint, otherwise they will always be 0. To update them, take a look at the Task Position endpoint.",
+            "type": "number"
+          },
+          "project_view_id": {
+            "description": "The project view this task is related to",
+            "type": "integer"
+          },
+          "task_id": {
+            "description": "The ID of the task this position is for",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskRelation": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this label was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this relation"
+          },
+          "other_task_id": {
+            "description": "The ID of the other task, the task which is being related.",
+            "type": "integer"
+          },
+          "relation_kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.RelationKind"
+              }
+            ],
+            "description": "The kind of the relation.\nThe enum list must stay in sync with RelationKind.isValid() (RelationKindUnknown excluded); the v2 delete route param repeats it."
+          },
+          "task_id": {
+            "description": "The ID of the \"base\" task, the task which has a relation to another.",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskReminder": {
+        "properties": {
+          "relative_period": {
+            "description": "A period in seconds relative to another date argument. Negative values mean the reminder triggers before the date. Default: 0, tiggers when RelativeTo is due.",
+            "type": "integer"
+          },
+          "relative_to": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.ReminderRelation"
+              }
+            ],
+            "description": "The name of the date field to which the relative period refers to."
+          },
+          "reminder": {
+            "description": "The absolute time when the user wants to be reminded of the task.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TaskRepeatMode": {
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "type": "integer",
+        "x-enum-varnames": [
+          "TaskRepeatModeDefault",
+          "TaskRepeatModeMonth",
+          "TaskRepeatModeFromCurrentDate"
+        ]
+      },
+      "models.TaskUnreadStatus": {
+        "properties": {
+          "taskID": {
+            "type": "integer"
+          },
+          "userID": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.Team": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this relation was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this team."
+          },
+          "description": {
+            "description": "The team's description.",
+            "type": "string"
+          },
+          "external_id": {
+            "description": "The team's external id provided by the openid or ldap provider",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this team.",
+            "type": "integer"
+          },
+          "is_public": {
+            "description": "Defines wether the team should be publicly discoverable when sharing a project",
+            "type": "boolean"
+          },
+          "members": {
+            "description": "An array of all members in this team.",
+            "items": {
+              "$ref": "#/components/schemas/models.TeamUser"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name of this team.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this relation was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TeamMember": {
+        "properties": {
+          "admin": {
+            "description": "Whether or not the member is an admin of the team. See the docs for more about what a team admin can do",
+            "type": "boolean"
+          },
+          "created": {
+            "description": "A timestamp when this relation was created. You cannot change this value.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this team member relation.",
+            "type": "integer"
+          },
+          "username": {
+            "description": "The username of the member. We use this to prevent automated user id entering.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TeamProject": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this relation was created. You cannot change this value.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this project \u003c-\u003e team relation.",
+            "type": "integer"
+          },
+          "permission": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/models.Permission"
+              }
+            ],
+            "default": 0,
+            "description": "The permission this team has. 0 = Read only, 1 = Read \u0026 Write, 2 = Admin. See the docs for more details.",
+            "maximum": 2
+          },
+          "team_id": {
+            "description": "The team id.",
+            "type": "integer"
+          },
+          "updated": {
+            "description": "A timestamp when this relation was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TeamUser": {
+        "properties": {
+          "admin": {
+            "description": "Whether the member is an admin of the team. See the docs for more about what a team admin can do",
+            "type": "boolean"
+          },
+          "bot_owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this bot. Only set for bot users."
+          },
+          "bot_owner_id": {
+            "description": "BotOwnerID is the ID of the owning (human) user if this user is a bot.\nA non-zero value means this user is a bot and cannot authenticate via password.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The user's email address.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this user.",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The full name of the user.",
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username of the user. Is always unique.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.TeamWithPermission": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this relation was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this team."
+          },
+          "description": {
+            "description": "The team's description.",
+            "type": "string"
+          },
+          "external_id": {
+            "description": "The team's external id provided by the openid or ldap provider",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this team.",
+            "type": "integer"
+          },
+          "is_public": {
+            "description": "Defines wether the team should be publicly discoverable when sharing a project",
+            "type": "boolean"
+          },
+          "members": {
+            "description": "An array of all members in this team.",
+            "items": {
+              "$ref": "#/components/schemas/models.TeamUser"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "The name of this team.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "permission": {
+            "$ref": "#/components/schemas/models.Permission"
+          },
+          "updated": {
+            "description": "A timestamp when this relation was last updated. You cannot change this value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.UserExportStatus": {
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.UserGeneralSettings": {
+        "properties": {
+          "default_project_id": {
+            "type": "integer"
+          },
+          "discoverable_by_email": {
+            "type": "boolean"
+          },
+          "discoverable_by_name": {
+            "type": "boolean"
+          },
+          "email_reminders_enabled": {
+            "type": "boolean"
+          },
+          "extra_settings_links": {
+            "additionalProperties": {},
+            "description": "Server/OpenID-provided; populated on read, ignored on write.",
+            "type": "object"
+          },
+          "frontend_settings": {},
+          "language": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overdue_tasks_reminders_enabled": {
+            "type": "boolean"
+          },
+          "overdue_tasks_reminders_time": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "week_start": {
+            "maximum": 6,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "models.UserWithPermission": {
+        "properties": {
+          "bot_owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this bot. Only set for bot users."
+          },
+          "bot_owner_id": {
+            "description": "BotOwnerID is the ID of the owning (human) user if this user is a bot.\nA non-zero value means this user is a bot and cannot authenticate via password.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The user's email address.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this user.",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The full name of the user.",
+            "type": "string"
+          },
+          "permission": {
+            "$ref": "#/components/schemas/models.Permission"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username of the user. Is always unique.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "models.Webhook": {
+        "properties": {
+          "basic_auth_password": {
+            "type": "string"
+          },
+          "basic_auth_user": {
+            "description": "If provided, webhook requests will be sent with a Basic Auth header.",
+            "type": "string"
+          },
+          "created": {
+            "description": "A timestamp when this webhook target was created. You cannot change this value.",
+            "type": "string"
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who initially created the webhook target."
+          },
+          "events": {
+            "description": "The webhook events which should fire this webhook target",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "id": {
+            "description": "The generated ID of this webhook target",
+            "type": "integer"
+          },
+          "project_id": {
+            "description": "The project ID of the project this webhook target belongs to",
+            "type": "integer"
+          },
+          "secret": {
+            "description": "If provided, webhook requests will be signed using HMAC. Check out the docs about how to use this: https://vikunja.io/docs/webhooks/#signing",
+            "type": "string"
+          },
+          "target_url": {
+            "description": "The target URL where the POST request with the webhook payload will be made",
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this webhook target was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "user_id": {
+            "description": "The user ID if this is a user-level webhook (mutually exclusive with ProjectID)",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "notifications.DatabaseNotification": {
+        "properties": {
+          "created": {
+            "description": "A timestamp when this notification was created. You cannot change this value.",
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this notification.",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The name of the notification",
+            "type": "string"
+          },
+          "notification": {
+            "description": "The actual content of the notification."
+          },
+          "read_at": {
+            "description": "When this notification is marked as read, this will be updated with the current timestamp.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "oauth2server.AuthorizeRequest": {
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "code_challenge": {
+            "type": "string"
+          },
+          "code_challenge_method": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "response_type": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "oauth2server.AuthorizeResponse": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "oauth2server.TokenRequest": {
+        "properties": {
+          "client_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "code_verifier": {
+            "type": "string"
+          },
+          "grant_type": {
+            "type": "string"
+          },
+          "redirect_uri": {
+            "type": "string"
+          },
+          "refresh_token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "oauth2server.TokenResponse": {
+        "properties": {
+          "access_token": {
+            "type": "string"
+          },
+          "expires_in": {
+            "type": "integer"
+          },
+          "refresh_token": {
+            "type": "string"
+          },
+          "token_type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "openid.Callback": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "redirect_url": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "totp_passcode": {
+            "description": "TOTPPasscode is required when the resolved user has TOTP enabled.\nClients must restart the OIDC flow and populate this field after\nreceiving a 412 with error code 1017. See GHSA-8jvc-mcx6-r4cg.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "shared.AdminUser": {
+        "properties": {
+          "auth_provider": {
+            "type": "string"
+          },
+          "bot_owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this bot. Only set for bot users."
+          },
+          "bot_owner_id": {
+            "description": "BotOwnerID is the ID of the owning (human) user if this user is a bot.\nA non-zero value means this user is a bot and cannot authenticate via password.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The user's email address.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this user.",
+            "type": "integer"
+          },
+          "is_admin": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The full name of the user.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/user.Status"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username of the user. Is always unique.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "shared.AuthInfo": {
+        "properties": {
+          "ldap": {
+            "$ref": "#/components/schemas/shared.LdapAuthInfo"
+          },
+          "local": {
+            "$ref": "#/components/schemas/shared.LocalAuthInfo"
+          },
+          "openid_connect": {
+            "$ref": "#/components/schemas/shared.OpenIDAuthInfo"
+          }
+        },
+        "type": "object"
+      },
+      "shared.LdapAuthInfo": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "shared.LegalInfo": {
+        "properties": {
+          "imprint_url": {
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/shared.LegalLink"
+            },
+            "type": "array"
+          },
+          "privacy_policy_url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "shared.LegalLink": {
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "shared.LocalAuthInfo": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "registration_enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "shared.OpenIDAuthInfo": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/code_vikunja_io_api_pkg_modules_auth_openid.Provider"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "shared.VikunjaInfos": {
+        "properties": {
+          "allow_icon_changes": {
+            "type": "boolean"
+          },
+          "auth": {
+            "$ref": "#/components/schemas/shared.AuthInfo"
+          },
+          "available_migrators": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "caldav_enabled": {
+            "type": "boolean"
+          },
+          "concurrent_writes": {
+            "description": "ConcurrentWrites reports whether the configured database can handle concurrent writes. It is false on SQLite, where overlapping write transactions deadlock, so clients should serialize batched writes instead of firing them in parallel.",
+            "type": "boolean"
+          },
+          "demo_mode_enabled": {
+            "type": "boolean"
+          },
+          "email_reminders_enabled": {
+            "type": "boolean"
+          },
+          "enabled_background_providers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "enabled_pro_features": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "frontend_url": {
+            "type": "string"
+          },
+          "legal": {
+            "$ref": "#/components/schemas/shared.LegalInfo"
+          },
+          "link_sharing_enabled": {
+            "type": "boolean"
+          },
+          "max_file_size": {
+            "type": "string"
+          },
+          "max_items_per_page": {
+            "type": "integer"
+          },
+          "motd": {
+            "type": "string"
+          },
+          "public_teams_enabled": {
+            "type": "boolean"
+          },
+          "task_attachments_enabled": {
+            "type": "boolean"
+          },
+          "task_comments_enabled": {
+            "type": "boolean"
+          },
+          "totp_enabled": {
+            "type": "boolean"
+          },
+          "user_deletion_enabled": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "webhooks_enabled": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "todoist.Migration": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "trello.Migration": {
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.EmailConfirm": {
+        "properties": {
+          "token": {
+            "description": "The email confirm token sent via email.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.EmailUpdate": {
+        "properties": {
+          "new_email": {
+            "description": "The new email address. Needs to be a valid email address.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The password of the user for confirmation.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.Login": {
+        "properties": {
+          "long_token": {
+            "description": "If true, the token returned will be valid a lot longer than default. Useful for \"remember me\" style logins.",
+            "type": "boolean"
+          },
+          "password": {
+            "description": "The password for the user.",
+            "type": "string"
+          },
+          "totp_passcode": {
+            "description": "The totp passcode of a user. Only needs to be provided when enabled.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username used to log in.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.PasswordReset": {
+        "properties": {
+          "new_password": {
+            "description": "The new password for this user.",
+            "maxLength": 72,
+            "minLength": 8,
+            "type": "string"
+          },
+          "token": {
+            "description": "The previously issued reset token.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.PasswordTokenRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 250,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.Status": {
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "type": "integer",
+        "x-enum-varnames": [
+          "StatusActive",
+          "StatusEmailConfirmationRequired",
+          "StatusDisabled",
+          "StatusAccountLocked"
+        ]
+      },
+      "user.TOTP": {
+        "properties": {
+          "enabled": {
+            "description": "The totp entry will only be enabled after the user verified they have a working totp setup.",
+            "type": "boolean"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "url": {
+            "description": "The totp url used to be able to enroll the user later",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.Token": {
+        "properties": {
+          "created": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "user.User": {
+        "properties": {
+          "bot_owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this bot. Only set for bot users."
+          },
+          "bot_owner_id": {
+            "description": "BotOwnerID is the ID of the owning (human) user if this user is a bot.\nA non-zero value means this user is a bot and cannot authenticate via password.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "email": {
+            "description": "The user's email address.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this user.",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The full name of the user.",
+            "type": "string"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username of the user. Is always unique.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.LinkShareAuth": {
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.LogoutResponse": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "oidc_logout_url": {
+            "description": "RP-Initiated Logout URL the frontend redirects to. Empty for non-OIDC sessions.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserAvatarProvider": {
+        "properties": {
+          "avatar_provider": {
+            "description": "The avatar provider. Valid types are `gravatar` (uses the user email), `upload`, `initials`, `marble` (generates a random avatar for each user), `ldap` (synced from LDAP server), `openid` (synced from OpenID provider), `default`.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserDeletionRequestConfirm": {
+        "properties": {
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserPassword": {
+        "properties": {
+          "new_password": {
+            "maxLength": 72,
+            "minLength": 8,
+            "type": "string"
+          },
+          "old_password": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserPasswordConfirmation": {
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserRegister": {
+        "properties": {
+          "email": {
+            "description": "The user's email address",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "language": {
+            "description": "The language of the new user. Must be a valid IETF BCP 47 language code and exist in Vikunja.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The user's password in clear text. Only used when registering the user. The maximum limi is 72 bytes, which may be less than 72 characters. This is due to the limit in the bcrypt hashing algorithm used to store passwords in Vikunja.",
+            "maxLength": 72,
+            "minLength": 8,
+            "type": "string"
+          },
+          "username": {
+            "description": "The user's username. Cannot contain anything that looks like an url or whitespaces.",
+            "maxLength": 250,
+            "minLength": 3,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserTOTPEnableRequest": {
+        "properties": {
+          "passcode": {
+            "description": "A passcode generated from the enrolled secret.",
+            "type": "string"
+          },
+          "password": {
+            "description": "The current user's password.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "v1.UserWithSettings": {
+        "properties": {
+          "auth_provider": {
+            "type": "string"
+          },
+          "bot_owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/user.User"
+              }
+            ],
+            "description": "The user who created this bot. Only set for bot users."
+          },
+          "bot_owner_id": {
+            "description": "BotOwnerID is the ID of the owning (human) user if this user is a bot.\nA non-zero value means this user is a bot and cannot authenticate via password.",
+            "type": "integer"
+          },
+          "created": {
+            "description": "A timestamp when this task was created. You cannot change this value.",
+            "type": "string"
+          },
+          "deletion_scheduled_at": {
+            "type": "string"
+          },
+          "email": {
+            "description": "The user's email address.",
+            "maxLength": 250,
+            "type": "string"
+          },
+          "id": {
+            "description": "The unique, numeric id of this user.",
+            "type": "integer"
+          },
+          "is_admin": {
+            "type": "boolean"
+          },
+          "is_local_user": {
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The full name of the user.",
+            "type": "string"
+          },
+          "pending_email": {
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/models.UserGeneralSettings"
+          },
+          "updated": {
+            "description": "A timestamp when this task was last updated. You cannot change this value.",
+            "type": "string"
+          },
+          "username": {
+            "description": "The username of the user. Is always unique.",
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "web.HTTPError": {
+        "properties": {
+          "code": {
+            "type": "integer"
+          },
+          "details": {},
+          "i18n_params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "I18nParams carries Message's dynamic values, keyed by the client's translation placeholder names, so clients can localise the error.",
+            "type": "object"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "BasicAuth": {
+        "scheme": "basic",
+        "type": "http"
+      },
+      "JWTKeyAuth": {
+        "in": "header",
+        "name": "Authorization",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "email": "hello@vikunja.io",
+      "name": "General Vikunja contact",
+      "url": "https://vikunja.io/contact/"
+    },
+    "description": "# Pagination\nEvery endpoint capable of pagination will return two headers:\n* `x-pagination-total-pages`: The total number of available pages for this request\n* `x-pagination-result-count`: The number of items returned for this request.\n# Permissions\nAll endpoints which return a single item (project, task, etc.) - no array - will also return a `x-max-permission` header with the max permission the user has on this item as an int where `0` is `Read Only`, `1` is `Read \u0026 Write` and `2` is `Admin`.\nThis can be used to show or hide ui elements based on the permissions the user has.\n# Errors\nAll errors have an error code and a human-readable error message in addition to the http status code. You should always check for the status code in the response, not only the http status code.\nDue to limitations in the swagger library we're using for this document, only one error per http status code is documented here. Make sure to check the [error docs](https://vikunja.io/docs/errors/) in Vikunja's documentation for a full list of available error codes.\n# Authorization\n**JWT-Auth:** Main authorization method, used for most of the requests. Needs `Authorization: Bearer \u003cjwt-token\u003e`-header to authenticate successfully.\n\n**API Token:** You can create scoped API tokens for your user and use the token to make authenticated requests in the context of that user. The token must be provided via an `Authorization: Bearer \u003ctoken\u003e` header, similar to jwt auth. See the documentation for the `api` group to manage token creation and revocation.\n\n**BasicAuth:** Only used when requesting tasks via CalDAV.\n\u003c!-- ReDoc-Inject: \u003csecurity-definitions\u003e --\u003e",
+    "license": {
+      "name": "AGPL-3.0-or-later",
+      "url": "https://code.vikunja.io/api/src/branch/main/LICENSE"
+    },
+    "title": "Vikunja API",
+    "version": "v2.8.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/login": {
+      "post": {
+        "description": "Logs a user in. Returns a JWT-Token to authenticate further requests.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/user.Login"
+              }
+            }
+          },
+          "description": "The login credentials",
+          "required": true,
+          "x-originalParamName": "credentials"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/auth.Token"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Invalid user password model."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Invalid username or password."
+          },
+          "412": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Invalid totp passcode."
+          }
+        },
+        "summary": "Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/projects": {
+      "get": {
+        "description": "Returns all projects a user has access to.",
+        "operationId": "listProjects",
+        "parameters": [
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search projects by title.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "If true, also returns all archived projects.",
+            "in": "query",
+            "name": "is_archived",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "If set to `permissions`, Vikunja will return the max permission the current user has on this project. You can currently only set this to `permissions`.",
+            "in": "query",
+            "name": "expand",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.Project"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The projects"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all projects a user has access to",
+        "tags": [
+          "project"
+        ]
+      },
+      "put": {
+        "description": "Creates a new project. If a parent project is provided the user needs to have write access to that project.",
+        "operationId": "createProject",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Project"
+              }
+            }
+          },
+          "description": "The project you want to create.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Project"
+                }
+              }
+            },
+            "description": "The created project."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid project object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Creates a new project",
+        "tags": [
+          "project"
+        ]
+      }
+    },
+    "/projects/{id}": {
+      "delete": {
+        "description": "Moves a project and all its sub-projects to the trash. They are deleted permanently after 30 days.",
+        "operationId": "deleteProject",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The project was successfully deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid project object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Deletes a project",
+        "tags": [
+          "project"
+        ]
+      },
+      "get": {
+        "description": "Returns a project by its ID.",
+        "operationId": "getProject",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Project"
+                }
+              }
+            },
+            "description": "The project"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Gets one project",
+        "tags": [
+          "project"
+        ]
+      },
+      "post": {
+        "description": "Updates a project. This does not include adding a task (see below).",
+        "operationId": "updateProject",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.Project"
+              }
+            }
+          },
+          "description": "The project with updated values you want to update.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Project"
+                }
+              }
+            },
+            "description": "The updated project."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid project object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Updates a project",
+        "tags": [
+          "project"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ]
+}

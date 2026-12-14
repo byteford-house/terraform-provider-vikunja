@@ -1,0 +1,11 @@
+# oapi-codegen configuration for the Vikunja client.
+# Input: ../../openapi/openapi.json (made by tools/convert-spec, see generate.go).
+package: client
+output: client.gen.go
+generate:
+  models: true
+  client: true
+output-options:
+  # Only the operations kept by tools/convert-spec are in the input spec, and
+  # oapi-codegen prunes schemas nothing refers to.
+  skip-prune: false
