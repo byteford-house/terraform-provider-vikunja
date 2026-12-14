@@ -9,7 +9,8 @@
 //     operationId listed there (so the generated client has stable names and
 //     stays small),
 //  3. applies the fixups below for operations whose Swagger description is
-//     wrong (a missing request body, a mistyped path parameter),
+//     wrong (a missing request body, a mistyped path parameter, the wrong
+//     HTTP method),
 //  4. writes the result as indented JSON with a trailing newline, so the
 //     output is byte-for-byte reproducible.
 //
@@ -40,6 +41,23 @@ var operations = map[string]string{
 	"POST /projects/{id}":   "updateProject",
 	"DELETE /projects/{id}": "deleteProject",
 
+	"GET /projects/{project}/views":         "listProjectViews",
+	"PUT /projects/{project}/views":         "createProjectView",
+	"GET /projects/{project}/views/{id}":    "getProjectView",
+	"POST /projects/{project}/views/{id}":   "updateProjectView",
+	"DELETE /projects/{project}/views/{id}": "deleteProjectView",
+
+	"GET /projects/{id}/views/{view}/buckets":                      "listBuckets",
+	"PUT /projects/{id}/views/{view}/buckets":                      "createBucket",
+	"POST /projects/{projectID}/views/{view}/buckets/{bucketID}":   "updateBucket",
+	"DELETE /projects/{projectID}/views/{view}/buckets/{bucketID}": "deleteBucket",
+
+	"GET /labels":         "listLabels",
+	"PUT /labels":         "createLabel",
+	"GET /labels/{id}":    "getLabel",
+	"PUT /labels/{id}":    "updateLabel", // served as POST, see fixups
+	"DELETE /labels/{id}": "deleteLabel",
+
 	"GET /projects/{id}/webhooks":                "listWebhooks",
 	"PUT /projects/{id}/webhooks":                "createWebhook",
 	"POST /projects/{id}/webhooks/{webhookID}":   "updateWebhook",
@@ -63,11 +81,12 @@ var operations = map[string]string{
 // fixups corrects operations whose Swagger description does not match what
 // the Vikunja server accepts. Each one is applied after the conversion and
 // fails the run when its target is not found, so a fixed upstream spec makes
-// the generate step point at the entry to delete.
-var fixups = map[string]func(op *openapi3.Operation) error{
+// the generate step point at the entry to delete. A fixup gets the path item
+// and the method the operation is filed under, so it can also move it.
+var fixups = map[string]func(item *openapi3.PathItem, method string, op *openapi3.Operation) error{
 	// The spec lists no request body for this POST, but the server reads the
 	// webhook (events, and it validates target_url) from the body.
-	"POST /projects/{id}/webhooks/{webhookID}": func(op *openapi3.Operation) error {
+	"POST /projects/{id}/webhooks/{webhookID}": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
 		if op.RequestBody != nil {
 			return errors.New("already has a request body")
 		}
@@ -78,15 +97,31 @@ var fixups = map[string]func(op *openapi3.Operation) error{
 		return nil
 	},
 	// The spec types the username path parameter as integer.
-	"DELETE /teams/{id}/members/{username}": func(op *openapi3.Operation) error {
+	"DELETE /teams/{id}/members/{username}": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
 		return pathParamToString(op, "username")
 	},
 	// The spec calls the last path parameter userID and types it as integer,
 	// but the route binds the user's name (Vikunja's TeamMember.Update looks
 	// the user up by username).
-	"POST /teams/{id}/members/{userID}/admin": func(op *openapi3.Operation) error {
+	"POST /teams/{id}/members/{userID}/admin": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
 		return pathParamToString(op, "userID")
 	},
+	// Vikunja v2.8.0 documents "Update a label" as PUT /labels/{id}, but its
+	// router (pkg/routes/routes.go) only has POST /labels/:label for it; every
+	// other update in the API is a POST as well.
+	"PUT /labels/{id}": func(item *openapi3.PathItem, method string, op *openapi3.Operation) error {
+		return moveOperation(item, method, "POST", op)
+	},
+}
+
+// moveOperation files op under another HTTP method of the same path.
+func moveOperation(item *openapi3.PathItem, from, to string, op *openapi3.Operation) error {
+	if item.GetOperation(to) != nil {
+		return fmt.Errorf("cannot move %s to %s: the path has one already", from, to)
+	}
+	item.SetOperation(from, nil)
+	item.SetOperation(to, op)
+	return nil
 }
 
 // pathParamToString changes an integer path parameter to a string.
@@ -143,7 +178,7 @@ func run(in, out string) error {
 			}
 			op.OperationID = id
 			if fix, ok := fixups[key]; ok {
-				if err := fix(op); err != nil {
+				if err := fix(item, method, op); err != nil {
 					return fmt.Errorf("fixup for %q: %w", key, err)
 				}
 			}

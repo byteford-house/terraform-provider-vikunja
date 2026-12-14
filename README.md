@@ -6,8 +6,10 @@ with an [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) client.
 
 Status: early. It has the generated client, provider authentication,
 `vikunja_project` (resource and data source), `vikunja_project_webhook`,
-`vikunja_team`, `vikunja_team_member` and `vikunja_project_share`. Other
-resources come later. It is not published to a registry.
+`vikunja_team`, `vikunja_team_member`, `vikunja_project_share` and the
+board-structure resources `vikunja_project_view`, `vikunja_kanban_bucket` and
+`vikunja_label` (docs in `docs/resources/`, examples in `examples/resources/`).
+Other resources come later. It is not published to a registry.
 
 ## Provider
 

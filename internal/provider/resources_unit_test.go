@@ -48,6 +48,9 @@ func TestResourcesAreRegisteredWithValidSchemas(t *testing.T) {
 		"vikunja_team":            false,
 		"vikunja_team_member":     false,
 		"vikunja_project_share":   false,
+		"vikunja_project_view":    false,
+		"vikunja_kanban_bucket":   false,
+		"vikunja_label":           false,
 	}
 	for _, newResource := range (&vikunjaProvider{}).Resources(ctx) {
 		r := newResource()
