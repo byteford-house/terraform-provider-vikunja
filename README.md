@@ -114,7 +114,9 @@ one.
 ## CI
 
 `.github/workflows/test.yml` runs on pull requests and on `main`: build, vet,
-gofmt and unit tests; the generate check; and `make testacc`. All jobs run
-on the org's self-hosted runner (`runs-on: self-hosted`); the acceptance job
-needs Docker on that runner (the Terraform CLI comes from `setup-terraform`).
+gofmt and unit tests; the generate check; and `make testacc`. The build and
+generate jobs run on the org's self-hosted runner (`runs-on: self-hosted`).
+The acceptance job runs on `ubuntu-latest` because it needs a Docker daemon,
+which the self-hosted runners do not have (the Terraform CLI comes from
+`setup-terraform`). Move it back to `self-hosted` once a runner has Docker.
 The job fails if a `tfvikunja-acc-*` container is left behind.

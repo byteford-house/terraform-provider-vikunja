@@ -45,7 +45,10 @@ jobs:
   acceptance:
     name: Acceptance tests (throwaway Vikunja 2.8.0)
     needs: build
-    runs-on: self-hosted
+    # Hosted runner on purpose: make testacc needs a Docker daemon and the
+    # self-hosted runners have none (decision on HL-14). build and generate
+    # stay self-hosted.
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
