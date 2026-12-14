@@ -73,4 +73,10 @@ export VIKUNJA_ENDPOINT="$ENDPOINT"
 export VIKUNJA_USERNAME="$USERNAME"
 export VIKUNJA_PASSWORD="$PASSWORD"
 
-"$GO" test -count=1 -v -timeout 20m ./internal/provider/
+# On failure show server-side errors from the server log, with the throwaway
+# password removed, so a 5xx can be diagnosed.
+if ! "$GO" test -count=1 -v -timeout 20m ./internal/provider/; then
+	echo "testacc: tests failed; server errors in the Vikunja log:" >&2
+	docker logs "$NAME" 2>&1 | grep -E 'ERROR|CRITICAL|WARNING| 5[0-9][0-9] ' | tail -40 | sed "s/$PASSWORD/<password>/g" >&2 || true
+	exit 1
+fi

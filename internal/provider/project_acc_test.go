@@ -43,12 +43,12 @@ resource "vikunja_project" "test" {
 }
 `
 
-// The server's own validation (identifier is limited to 10 characters)
-// reaches the user as a diagnostic that carries the HTTP status.
-const testAccProjectConfigBadIdentifier = `
+// A rejection by the server (the schema cannot know that this parent does not
+// exist) reaches the user as a diagnostic that carries the HTTP status.
+const testAccProjectConfigMissingParent = `
 resource "vikunja_project" "test" {
-  title      = "tfacc bad identifier"
-  identifier = "THISISFARTOOLONG"
+  title             = "tfacc missing parent"
+  parent_project_id = 999999
 }
 `
 
@@ -58,7 +58,7 @@ func TestAccProjectResourceServerValidation(t *testing.T) {
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config:      testAccProjectConfigBadIdentifier,
+				Config:      testAccProjectConfigMissingParent,
 				ExpectError: regexp.MustCompile(`Creating project failed[\s\S]*HTTP 4\d\d`),
 			},
 		},
