@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -19,6 +20,12 @@ const (
 	apiPath        = "/api/v1"
 	requestTimeout = 30 * time.Second
 	maxErrorLen    = 200
+
+	// lockedRetryAttempts is how often a write is sent in total when the
+	// server keeps answering 500; lockedRetryDelay is the wait before the
+	// first repeat and doubles each time (100+200+400+800ms in all).
+	lockedRetryAttempts = 5
+	lockedRetryDelay    = 100 * time.Millisecond
 )
 
 // jwtPattern matches anything shaped like a JWT (three base64url segments,
@@ -86,7 +93,7 @@ func describeStatus(status int, body []byte) string {
 // login exchanges the username and password for a JWT using POST /login.
 // Errors never contain the password or a token.
 func login(ctx context.Context, httpClient *http.Client, base, username, password string) (string, error) {
-	c, err := client.NewClientWithResponses(base, client.WithHTTPClient(httpClient))
+	c, err := client.NewClientWithResponses(base, client.WithHTTPClient(withRetries(httpClient)))
 	if err != nil {
 		return "", err
 	}
@@ -116,14 +123,73 @@ func (s *serialWrites) RoundTrip(req *http.Request) (*http.Response, error) {
 	return s.next.RoundTrip(req)
 }
 
-// newAPIClient returns a client that sends token as a Bearer token.
-func newAPIClient(httpClient *http.Client, base, token string) (*client.ClientWithResponses, error) {
+// retryFailedWrites repeats a write that the server answered with 500.
+//
+// Vikunja on SQLite runs its event listeners (notifications, audit rows)
+// after the request that fired them has been answered. A listener commit
+// that lands between the first read and the first write of the next request
+// makes SQLite refuse that write at once (SQLITE_BUSY_SNAPSHOT, so the
+// busy timeout does not help) and the server answers 500 "database is
+// locked". serialWrites cannot prevent this: it only orders this client's
+// own requests, and the listener is the server's. The failed request ran in
+// a transaction that was rolled back, so repeating it applies it once.
+//
+// The answer body is only {"message":"Internal Server Error"}, so a 500
+// cannot be told from other causes; the number of attempts is small and the
+// last answer is returned unchanged.
+type retryFailedWrites struct {
+	next http.RoundTripper
+}
+
+func (r *retryFailedWrites) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Method == http.MethodGet || req.Method == http.MethodHead {
+		return r.next.RoundTrip(req)
+	}
+	delay := lockedRetryDelay
+	for attempt := 1; ; attempt++ {
+		resp, err := r.next.RoundTrip(req)
+		if err != nil || resp.StatusCode != http.StatusInternalServerError || attempt >= lockedRetryAttempts {
+			return resp, err
+		}
+		again := req.Clone(req.Context())
+		if req.Body != nil && req.Body != http.NoBody {
+			if req.GetBody == nil {
+				return resp, nil
+			}
+			if again.Body, err = req.GetBody(); err != nil {
+				return resp, nil
+			}
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+		select {
+		case <-time.After(delay):
+		case <-req.Context().Done():
+			if again.Body != nil {
+				_ = again.Body.Close()
+			}
+			return nil, req.Context().Err()
+		}
+		delay *= 2
+		req = again
+	}
+}
+
+// withRetries returns a copy of httpClient whose transport repeats failed writes.
+func withRetries(httpClient *http.Client) *http.Client {
 	hc := *httpClient
 	next := hc.Transport
 	if next == nil {
 		next = http.DefaultTransport
 	}
-	hc.Transport = &serialWrites{next: next}
+	hc.Transport = &retryFailedWrites{next: next}
+	return &hc
+}
+
+// newAPIClient returns a client that sends token as a Bearer token.
+func newAPIClient(httpClient *http.Client, base, token string) (*client.ClientWithResponses, error) {
+	hc := *withRetries(httpClient)
+	hc.Transport = &serialWrites{next: hc.Transport}
 	return client.NewClientWithResponses(base,
 		client.WithHTTPClient(&hc),
 		client.WithRequestEditorFn(func(_ context.Context, req *http.Request) error {
