@@ -2631,6 +2631,318 @@
   },
   "openapi": "3.0.3",
   "paths": {
+    "/admin/users": {
+      "get": {
+        "description": "Paginated list of all users on the instance. Supports search by username/email. Exposes fields hidden from the normal user API (is_admin, status).",
+        "operationId": "listAdminUsers",
+        "parameters": [
+          {
+            "description": "Search string matched against username and email.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page number, defaults to 1.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Items per page, defaults to the service setting.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/shared.AdminUser"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "List users (admin)",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a new local user account. Respects the admin-only fields `is_admin` and `skip_email_confirm`. The public registration toggle is bypassed.",
+        "operationId": "createAdminUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.CreateUserBody"
+              }
+            }
+          },
+          "description": "The user to create",
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/shared.AdminUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a user (admin)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/users/{id}": {
+      "delete": {
+        "description": "Delete a user. With mode=now the user is removed immediately. With mode=scheduled (the default, matching the CLI) the user receives a confirmation email and is scheduled for deletion just like a self-initiated account deletion.",
+        "operationId": "deleteAdminUser",
+        "parameters": [
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Deletion mode: 'now' for immediate deletion, 'scheduled' (default) to trigger the email-confirmation self-deletion flow.",
+            "in": "query",
+            "name": "mode",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Delete a user (admin)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/users/{id}/admin": {
+      "patch": {
+        "description": "Toggle the instance-admin flag on a user. Demoting the last remaining admin is refused with 400.",
+        "operationId": "setAdminUserAdmin",
+        "parameters": [
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/admin.IsAdminPatch"
+              }
+            }
+          },
+          "description": "New admin value",
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/shared.AdminUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Promote or demote a user (admin)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/users/{id}/status": {
+      "patch": {
+        "description": "Change a user's status without requiring them to log in.",
+        "operationId": "setAdminUserStatus",
+        "parameters": [
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/admin.StatusPatch"
+              }
+            }
+          },
+          "description": "Status",
+          "required": true,
+          "x-originalParamName": "body"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/shared.AdminUser"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Set a user's status (admin)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/labels": {
       "get": {
         "description": "Returns all labels which are either created by the user or associated with a task the user has at least read-access to.",
@@ -5136,6 +5448,187 @@
         "summary": "Remove a user from a team",
         "tags": [
           "team"
+        ]
+      }
+    },
+    "/tokens": {
+      "get": {
+        "description": "Returns all api tokens the current user has created.",
+        "operationId": "listAPITokens",
+        "parameters": [
+          {
+            "description": "The page number, used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of tokens per page. This parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search tokens by their title.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.APIToken"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The list of all tokens"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal server error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get all api tokens of the current user",
+        "tags": [
+          "api"
+        ]
+      },
+      "put": {
+        "description": "Create a new api token to use on behalf of the user creating it.",
+        "operationId": "createAPIToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.APIToken"
+              }
+            }
+          },
+          "description": "The token object with required fields",
+          "required": true,
+          "x-originalParamName": "token"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.APIToken"
+                }
+              }
+            },
+            "description": "The created token."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid token object provided."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Create a new api token",
+        "tags": [
+          "api"
+        ]
+      }
+    },
+    "/tokens/{tokenID}": {
+      "delete": {
+        "description": "Delete any of the user's api tokens.",
+        "operationId": "deleteAPIToken",
+        "parameters": [
+          {
+            "description": "Token ID",
+            "in": "path",
+            "name": "tokenID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Successfully deleted."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The token does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Deletes an existing api token",
+        "tags": [
+          "api"
         ]
       }
     }

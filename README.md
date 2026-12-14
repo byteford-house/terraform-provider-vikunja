@@ -6,10 +6,11 @@ with an [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) client.
 
 Status: early. It has the generated client, provider authentication,
 `vikunja_project` (resource and data source), `vikunja_project_webhook`,
-`vikunja_team`, `vikunja_team_member`, `vikunja_project_share` and the
-board-structure resources `vikunja_project_view`, `vikunja_kanban_bucket` and
-`vikunja_label` (docs in `docs/resources/`, examples in `examples/resources/`).
-Other resources come later. It is not published to a registry.
+`vikunja_team`, `vikunja_team_member`, `vikunja_project_share`, `vikunja_user`,
+`vikunja_api_token` and the board-structure resources `vikunja_project_view`,
+`vikunja_kanban_bucket` and `vikunja_label` (docs in `docs/resources/`,
+examples in `examples/resources/`). Other resources come later. It is not
+published to a registry.
 
 ## Provider
 
@@ -45,6 +46,8 @@ Use an `https://` endpoint for anything but a local test instance: with
 | `vikunja_team`            | `<team_id>`               | everything                                |
 | `vikunja_team_member`     | `<team_id>/<username>`    | `admin` (the rest replaces the membership) |
 | `vikunja_project_share`   | `<project_id>/<share_id>` | nothing (Vikunja cannot change a link share) |
+| `vikunja_user`            | `<user_id>`               | `is_admin`, `disabled` (the rest replaces the user) |
+| `vikunja_api_token`       | none (see below)          | nothing (Vikunja cannot change a token)   |
 
 Every resource has an `id`; for the ones under a project or team it is the
 import id above. The numeric ids are also exposed (`webhook_id`, `share_id`,
@@ -134,8 +137,8 @@ provider's own user stays where Vikunja put it. Consequences:
 - The provider's user must be an admin of the team to add and remove members;
   that is the case for teams it created, and `terraform import` of someone
   else's team needs an admin login.
-- Users are not created by this provider yet; `username` must name an existing
-  user.
+- `username` must name an existing user: create it with `vikunja_user` (needs
+  Vikunja Pro, see below) or let it register itself.
 - Vikunja only offers a toggle for the admin flag. The provider reads the
   current value and toggles only when it differs, so applies are idempotent.
   The toggle route takes the user *name* although Vikunja's API description
@@ -171,6 +174,103 @@ terraform import vikunja_project_share.guests 12/4
 Vikunja cannot change a link share: every argument replaces it, and replacing
 it makes a new `hash`, so the old link stops working.
 
+### vikunja_user
+
+Needs a **Vikunja Pro licence**. The resource uses Vikunja's admin API
+(`/api/v1/admin/users`), which Vikunja only serves when the instance has a Pro
+licence with the `admin_panel` feature and the provider logs in as an instance
+admin; otherwise every call answers `404`. The provider reports that as an
+error that names the licence on create, read and update (a read never takes it
+for "the user is gone"); on delete a `404` counts as an already deleted user.
+See
+<https://vikunja.io/docs/pro>. The instance at `issues.sandford.house` has no
+licence yet, and the acceptance container has none, so this resource is tested
+against a fake of the admin API only: it has not been run against a real
+Vikunja.
+
+```hcl
+resource "vikunja_user" "bot" {
+  username = "ci-bot"
+  email    = "ci-bot@example.com"
+  password = var.bot_password # sensitive, at most 72 bytes
+  name     = "CI bot"         # optional
+
+  is_admin = false # optional, updated in place
+  disabled = false # optional, updated in place
+}
+```
+
+```sh
+terraform import vikunja_user.bot 7
+```
+
+The user is created active (no email confirmation) and can log in with the
+password. Vikunja has no endpoint for a single user and none to edit one, so the
+provider finds the user in `GET /admin/users` (all pages) and changes only
+`is_admin` (`PATCH /admin/users/{id}/admin`) and `disabled`
+(`PATCH /admin/users/{id}/status`); changing `username`, `email`, `name` or
+`password` replaces the user. Destroying deletes the user at once
+(`mode=now`). Vikunja refuses to demote the last admin.
+
+Import needs the numeric id. The password is not returned, so it is empty in the
+state after an import; the next apply stores the configured one without
+replacing the user.
+
+### vikunja_api_token
+
+An API token for a user, for software that talks to Vikunja without a password
+(the "login-as-bot" setup). Vikunja creates a token for the user that is logged
+in, so the resource logs in as that user with `username` and `password` and
+calls `PUT /tokens`; reading and deleting log in the same way. That is one login
+per token and per refresh, against Vikunja's limit of 10 logins per minute and
+IP by default (`ratelimit.noauthlimit`); the test container raises it.
+
+```hcl
+resource "vikunja_api_token" "ci" {
+  username = vikunja_user.bot.username
+  password = vikunja_user.bot.password
+  title    = "ci"
+
+  # Route group => permissions; the keys are those of GET /api/v1/routes.
+  permissions = {
+    tasks    = ["read_all", "update"]
+    projects = ["read_all"]
+  }
+
+  expires_at = "2027-12-31T23:59:59Z" # optional, RFC 3339; no expiry without it
+}
+
+output "ci_token" {
+  value     = vikunja_api_token.ci.token
+  sensitive = true
+}
+```
+
+- The user must be able to log in with a password: users made with
+  `vikunja_user` or by registration can. Vikunja's built-in bot users cannot
+  (they have an owner and no password) and are not supported.
+- Vikunja cannot change a token, so every change replaces it: a new token value,
+  and the old token stops working.
+- Vikunja shows the token value only in the answer that creates the token. That
+  is why there is **no import**: a token that Terraform did not create cannot be
+  brought into the state with its value. Read only checks that the token is
+  still in the user's `GET /tokens`; if it is gone (revoked by hand), the next
+  plan creates a new one.
+- If the user was deleted before the token, Delete cannot log in and fails;
+  remove the token from the state with `terraform state rm`.
+
+### Passwords and token values are in the state
+
+`vikunja_user.password`, `vikunja_api_token.password` and
+`vikunja_api_token.token` are marked sensitive, so Terraform does not print them
+in plans or `terraform show`, but they are **stored in the Terraform state** in
+clear text: Vikunja never returns them, so the provider has to keep what was
+configured or created. Protect the state like a credential (encrypted remote
+backend, restricted access), keep the password in a variable or the environment
+and not in a `.tf` file, and treat an output that exposes the token as secret.
+The provider scrubs the passwords, tokens and anything shaped like a JWT from
+its error messages and logs.
+
 ### Values that are hidden from plan output
 
 These attributes are `Sensitive`: Terraform does not print them in plans, and
@@ -182,6 +282,9 @@ Vikunja treats most of them as write-only.
 | `basic_auth_user`, `basic_auth_password` | `vikunja_project_webhook` | Write-only: the API never returns them.                                               |
 | `password`                               | `vikunja_project_share`   | Write-only: the API never returns it.                                                 |
 | `hash`                                   | `vikunja_project_share`   | The secret part of the share link. The API returns it on every read, not only at creation, but anyone who has it can open the project. |
+| `password`                               | `vikunja_user`            | Write-only: the API never returns it. Stored in the state as configured.              |
+| `password`                               | `vikunja_api_token`       | The password the provider logs in with as the token's user. Stored in the state as configured. |
+| `token`                                  | `vikunja_api_token`       | The token value. Vikunja shows it only when it creates the token.                     |
 
 Consequences of "write-only":
 
@@ -250,8 +353,12 @@ delete.
    `VIKUNJA_PASSWORD` pointing at that container,
 4. removes the container on exit, also on failure or Ctrl-C.
 
-Tests that need users (team members) register them through the same
-`POST /register` with random names; the containers are thrown away.
+Tests that need users (team members, the API token) register them through the
+same `POST /register` with random names (and, for the token, a random
+password); the containers are thrown away. `vikunja_user` is not covered by the
+acceptance tests: Vikunja's `/admin/users` routes need a Pro licence, which the
+container does not have. Its unit tests run against a fake of those routes
+(`newFakeAPI` in `internal/provider/resources_test.go`).
 
 The tests refuse to run against any host except `localhost`, `127.0.0.1` or
 `::1`, and nothing in the repo contacts `issues.sandford.house` except

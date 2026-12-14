@@ -92,8 +92,17 @@ func testAccCheckProjectDestroyed(s *terraform.State) error {
 // testAccRegisterUser registers a new user through POST /register (the test
 // container enables registration) and returns its user name. The password is
 // random and thrown away: the tests only need the user to exist, so that it
-// can be added to a team.
+// can be added to a team. Use testAccRegisterUserWithPassword when the test
+// has to log in as the user.
 func testAccRegisterUser(t *testing.T) string {
+	t.Helper()
+	name, _ := testAccRegisterUserWithPassword(t)
+	return name
+}
+
+// testAccRegisterUserWithPassword registers a new user like testAccRegisterUser
+// and also returns its random password.
+func testAccRegisterUserWithPassword(t *testing.T) (name, password string) {
 	t.Helper()
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("acceptance tests skipped unless %s is set", resource.EnvTfAcc)
@@ -103,12 +112,13 @@ func testAccRegisterUser(t *testing.T) string {
 	if _, err := rand.Read(random); err != nil {
 		t.Fatal(err)
 	}
-	name := "tfacc" + hex.EncodeToString(random)
+	name = "tfacc" + hex.EncodeToString(random)
 	pw := make([]byte, 16)
 	if _, err := rand.Read(pw); err != nil {
 		t.Fatal(err)
 	}
-	body, _ := json.Marshal(map[string]string{"username": name, "email": name + "@example.com", "password": hex.EncodeToString(pw)})
+	password = hex.EncodeToString(pw)
+	body, _ := json.Marshal(map[string]string{"username": name, "email": name + "@example.com", "password": password})
 	base, err := apiURL(os.Getenv(envEndpoint))
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +132,7 @@ func testAccRegisterUser(t *testing.T) string {
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
 		t.Fatalf("registering %s: HTTP %d", name, resp.StatusCode)
 	}
-	return name
+	return name, password
 }
 
 // testAccCapture stores an attribute of a resource in dst for a later step.

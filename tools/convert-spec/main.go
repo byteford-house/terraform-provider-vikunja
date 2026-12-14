@@ -76,6 +76,16 @@ var operations = map[string]string{
 	"PUT /projects/{project}/shares":            "createLinkShare",
 	"GET /projects/{project}/shares/{share}":    "getLinkShare",
 	"DELETE /projects/{project}/shares/{share}": "deleteLinkShare",
+
+	// Users (the admin endpoints need a Vikunja Pro licence) and API tokens.
+	"GET /admin/users":               "listAdminUsers",
+	"POST /admin/users":              "createAdminUser",
+	"DELETE /admin/users/{id}":       "deleteAdminUser",
+	"PATCH /admin/users/{id}/admin":  "setAdminUserAdmin",
+	"PATCH /admin/users/{id}/status": "setAdminUserStatus",
+	"GET /tokens":                    "listAPITokens",
+	"PUT /tokens":                    "createAPIToken",
+	"DELETE /tokens/{tokenID}":       "deleteAPIToken",
 }
 
 // fixups corrects operations whose Swagger description does not match what

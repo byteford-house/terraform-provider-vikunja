@@ -51,7 +51,11 @@ func TestResourcesAreRegisteredWithValidSchemas(t *testing.T) {
 		"vikunja_project_view":    false,
 		"vikunja_kanban_bucket":   false,
 		"vikunja_label":           false,
+		"vikunja_user":            false,
+		"vikunja_api_token":       false,
 	}
+	// Vikunja shows a token value only when it creates the token: no import.
+	noImport := map[string]bool{"vikunja_api_token": true}
 	for _, newResource := range (&vikunjaProvider{}).Resources(ctx) {
 		r := newResource()
 		var meta resource.MetadataResponse
@@ -65,8 +69,8 @@ func TestResourcesAreRegisteredWithValidSchemas(t *testing.T) {
 		if diags := s.Schema.ValidateImplementation(ctx); diags.HasError() {
 			t.Errorf("%s: invalid schema: %v", meta.TypeName, diags)
 		}
-		if _, ok := r.(resource.ResourceWithImportState); !ok {
-			t.Errorf("%s does not support import", meta.TypeName)
+		if _, ok := r.(resource.ResourceWithImportState); ok == noImport[meta.TypeName] {
+			t.Errorf("%s: import support = %v, want %v", meta.TypeName, ok, !noImport[meta.TypeName])
 		}
 	}
 	for name, seen := range want {
@@ -83,6 +87,8 @@ func TestSecretAttributesAreSensitive(t *testing.T) {
 	sensitive := map[string][]string{
 		"vikunja_project_webhook": {"secret", "basic_auth_user", "basic_auth_password"},
 		"vikunja_project_share":   {"password", "hash"},
+		"vikunja_user":            {"password"},
+		"vikunja_api_token":       {"password", "token"},
 	}
 	for _, newResource := range (&vikunjaProvider{}).Resources(ctx) {
 		r := newResource()
