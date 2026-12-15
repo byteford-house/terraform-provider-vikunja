@@ -194,6 +194,112 @@ resource "vikunja_project_view" "board" {
 	})
 }
 
+// The combination the board configuration uses: delete_default_buckets on the
+// view, and the markers on the declared buckets. The default buckets are
+// deleted by the first bucket that is created, before the markers are set
+// (Vikunja resets a setting that points at a deleted bucket), so the view ends
+// up with exactly the declared buckets and the markers on them.
+func testAccMarkersDeleteDefaultsConfig(buckets string) string {
+	return `
+resource "vikunja_project" "test" {
+  title = "tfacc markers and defaults"
+}
+
+resource "vikunja_project_view" "board" {
+  project_id             = vikunja_project.test.id
+  title                  = "tfacc board"
+  view_kind              = "kanban"
+  delete_default_buckets = true
+}
+` + buckets
+}
+
+const testAccMarkersDeleteDefaultsTwoBuckets = `
+resource "vikunja_kanban_bucket" "review" {
+  project_id        = vikunja_project.test.id
+  view_id           = vikunja_project_view.board.view_id
+  title             = "Review"
+  is_default_bucket = true
+}
+
+resource "vikunja_kanban_bucket" "blocked" {
+  project_id     = vikunja_project.test.id
+  view_id        = vikunja_project_view.board.view_id
+  title          = "Blocked"
+  is_done_bucket = true
+}
+`
+
+const testAccMarkersDeleteDefaultsOneBucket = `
+resource "vikunja_kanban_bucket" "only" {
+  project_id        = vikunja_project.test.id
+  view_id           = vikunja_project_view.board.view_id
+  title             = "Only"
+  is_default_bucket = true
+  is_done_bucket    = true
+}
+`
+
+func TestAccKanbanBucketMarkersWithDeleteDefaultBuckets(t *testing.T) {
+	cfg := testAccMarkersDeleteDefaultsConfig(testAccMarkersDeleteDefaultsTwoBuckets)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckBucketsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccCheckBucketTitles("vikunja_project_view.board", "Review", "Blocked"),
+					testAccCheckViewBuckets("vikunja_project_view.board", "vikunja_kanban_bucket.review", "vikunja_kanban_bucket.blocked"),
+				),
+			},
+			{
+				// A refresh brings the view's attributes in state up to date.
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("vikunja_project_view.board", "default_bucket_id", "vikunja_kanban_bucket.review", "bucket_id"),
+					resource.TestCheckResourceAttrPair("vikunja_project_view.board", "done_bucket_id", "vikunja_kanban_bucket.blocked", "bucket_id"),
+				),
+			},
+			{
+				Config:   cfg,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
+// One declared bucket that is both the default and the done bucket.
+func TestAccKanbanBucketMarkersWithDeleteDefaultBucketsOneBucket(t *testing.T) {
+	cfg := testAccMarkersDeleteDefaultsConfig(testAccMarkersDeleteDefaultsOneBucket)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckBucketsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					testAccCheckBucketTitles("vikunja_project_view.board", "Only"),
+					testAccCheckViewBuckets("vikunja_project_view.board", "vikunja_kanban_bucket.only", "vikunja_kanban_bucket.only"),
+				),
+			},
+			{
+				Config: cfg,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrPair("vikunja_project_view.board", "default_bucket_id", "vikunja_kanban_bucket.only", "bucket_id"),
+					resource.TestCheckResourceAttrPair("vikunja_project_view.board", "done_bucket_id", "vikunja_kanban_bucket.only", "bucket_id"),
+				),
+			},
+			{
+				Config:   cfg,
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
 // testAccViewFromState reads the view of a vikunja_project_view resource from
 // the API.
 func testAccViewFromState(s *terraform.State, viewResource string) (*projectViewModel, error) {

@@ -149,8 +149,13 @@ func (r *kanbanBucketResource) Create(ctx context.Context, req resource.CreateRe
 	// left stay noted for the next bucket of the view. This runs before the
 	// markers are set, because Vikunja resets the view's default/done setting
 	// when it deletes the bucket that holds it.
+	//
+	// The deletion holds viewMu like a marker write does: Terraform creates
+	// the buckets of a view in parallel, and a marker write that read the view
+	// before the deletion would otherwise post the deleted bucket's id back.
 	pending := takeDefaultBuckets(r.client, projectID, viewID)
-	if left, err := deleteBuckets(ctx, r.client, projectID, viewID, pending); err != nil {
+	left, err := deleteBucketsLocked(ctx, r.client, projectID, viewID, pending)
+	if err != nil {
 		rememberDefaultBuckets(r.client, projectID, viewID, left)
 		resp.Diagnostics.AddError("Deleting the default buckets failed",
 			fmt.Sprintf("%s. The bucket was created and is saved as tainted. Default buckets still in the view: %v; "+

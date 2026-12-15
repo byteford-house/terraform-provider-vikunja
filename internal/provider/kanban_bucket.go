@@ -91,6 +91,18 @@ func getBucket(ctx context.Context, c *client.ClientWithResponses, projectID, vi
 // provider is one process per Terraform run, so one lock is enough.
 var viewMu sync.Mutex
 
+// deleteBucketsLocked is deleteBuckets under viewMu, so that it never runs
+// between the read and the write of a setViewMarkers call. It takes no lock
+// when there is nothing to delete.
+func deleteBucketsLocked(ctx context.Context, c *client.ClientWithResponses, projectID, viewID int64, ids []int64) ([]int64, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	viewMu.Lock()
+	defer viewMu.Unlock()
+	return deleteBuckets(ctx, c, projectID, viewID, ids)
+}
+
 // markerWords names the markers that are set, for error messages.
 func (m *kanbanBucketModel) markerWords() string {
 	switch {

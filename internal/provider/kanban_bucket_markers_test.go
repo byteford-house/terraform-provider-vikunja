@@ -73,6 +73,14 @@ func (f *fakeMarkerAPI) viewRequests() (reads, writes int) {
 	return
 }
 
+// viewRequestsLocked is viewRequests for a test that runs while the fake
+// serves requests.
+func (f *fakeMarkerAPI) viewRequestsLocked() (reads, writes int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.viewRequests()
+}
+
 func newFakeMarkerBoard(t *testing.T) (*fakeMarkerAPI, *client.ClientWithResponses) {
 	t.Helper()
 	f := &fakeMarkerAPI{
@@ -379,6 +387,67 @@ func TestParallelMarkersDoNotLoseUpdates(t *testing.T) {
 	def, done := f.markers()
 	eq(t, "default", def, hDef.attr(stDef, "bucket_id"))
 	eq(t, "done", done, hDone.attr(stDone, "bucket_id"))
+}
+
+// Terraform creates the buckets of a view in parallel. The first one deletes
+// Vikunja's default buckets (delete_default_buckets) while another one marks
+// itself as the done bucket. The marker write reads the view and posts it
+// back; if the deletion lands in between, the post puts the deleted bucket's
+// id back as default_bucket_id, which Vikunja rejects (the fake answers 400
+// like Vikunja's resolveBucketID). The view must never end up pointing at a
+// deleted bucket and both operations must succeed.
+//
+// The marker write is started directly (setViewMarkers is all that the
+// marked bucket's Create does after its own request) and held inside its read
+// by getViewDelay; the first bucket's Create starts once that read arrived.
+// The client sends one write at a time, so going through two Creates would
+// not let the test choose which of the two is ahead.
+func TestDefaultBucketDeletionDoesNotRaceWithAMarkerWrite(t *testing.T) {
+	f, c := newFakeMarkerBoard(t)
+	f.getViewDelay = 200 * time.Millisecond
+	// What the view resource notes after it created the view.
+	rememberDefaultBuckets(c, boardProject, boardView, []int64{todoBucket, doingBucket, doneBucket})
+	hFirst := newHarness(t, NewKanbanBucketResource(), c)
+	const markedBucket = 999 // the marked bucket exists already
+	f.buckets[markedBucket] = "Finished"
+
+	var wg sync.WaitGroup
+	var errMark error
+	var errFirst string
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		errMark = setViewMarkers(t.Context(), c, boardProject, boardView, markedBucket, false, true)
+	}()
+	go func() {
+		defer wg.Done()
+		for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+			if reads, _ := f.viewRequestsLocked(); reads > 0 {
+				break
+			}
+		}
+		_, errFirst = hFirst.create(bucketPlan(hFirst, "Review", nil))
+	}()
+	wg.Wait()
+
+	if errMark != nil || errFirst != "" {
+		t.Fatalf("errors: marker write %v, create of the first bucket %q", errMark, errFirst)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	titles := map[string]bool{}
+	for _, title := range f.buckets {
+		titles[title] = true
+	}
+	if len(f.buckets) != 2 || !titles["Finished"] || !titles["Review"] {
+		t.Errorf("buckets = %v; want only the two declared ones", f.buckets)
+	}
+	for what, id := range map[string]int{"default_bucket_id": f.view.DefaultBucketID, "done_bucket_id": f.view.DoneBucketID} {
+		if _, ok := f.buckets[id]; id != 0 && !ok {
+			t.Errorf("the view's %s is %d, a deleted bucket", what, id)
+		}
+	}
+	eq(t, "done_bucket_id of the view", f.view.DoneBucketID, markedBucket)
 }
 
 // Vikunja resets the view's setting when the marked bucket is deleted; the
