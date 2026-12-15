@@ -88,14 +88,18 @@ func (r *projectViewResource) Schema(_ context.Context, _ resource.SchemaRequest
 				PlanModifiers: []planmodifier.Float64{float64planmodifier.UseStateForUnknown()},
 			},
 			"default_bucket_id": schema.Int64Attribute{
-				Description: "Kanban views only: id of the bucket that receives new tasks. Set by Vikunja (the To-Do bucket of a new view).",
-				Computed:    true,
+				Description: "Kanban views only: id of the bucket that receives new tasks. Read-only here: Vikunja sets it to the To-Do bucket of a new view, " +
+					"and a `vikunja_kanban_bucket` with `is_default_bucket = true` changes it. Null when the view has none (for example after " +
+					"Vikunja reset it because that bucket was deleted). A change made by a bucket in the same apply shows in this attribute at the next refresh.",
+				Computed: true,
 				// The state value is sent back on update: Vikunja resets a
 				// bucket id that an update leaves out.
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"done_bucket_id": schema.Int64Attribute{
-				Description:   "Kanban views only: id of the bucket whose tasks count as done. Set by Vikunja (the Done bucket of a new view).",
+				Description: "Kanban views only: id of the bucket whose tasks count as done. Read-only here: Vikunja sets it to the Done bucket of a new view, " +
+					"and a `vikunja_kanban_bucket` with `is_done_bucket = true` changes it. Null when the view has none (for example after " +
+					"Vikunja reset it because that bucket was deleted). A change made by a bucket in the same apply shows in this attribute at the next refresh.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
