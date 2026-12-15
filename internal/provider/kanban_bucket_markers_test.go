@@ -25,14 +25,14 @@ import (
 //   - deleting the default or done bucket resets that setting to 0, and the
 //     last bucket of a view cannot be deleted (kanban.go, Bucket.Delete).
 
-type fakeBoardView struct {
+type fakeMarkerView struct {
 	ID, DefaultBucketID, DoneBucketID int
 	Title, Filter                     string
 }
 
-type fakeBoardAPI struct {
+type fakeMarkerAPI struct {
 	mu       sync.Mutex
-	view     fakeBoardView
+	view     fakeMarkerView
 	buckets  map[int]string // id -> title
 	nextID   int
 	requests []string
@@ -51,7 +51,7 @@ const (
 	doneBucket   = 42 // Vikunja's Done, the done bucket of a new view
 )
 
-func (f *fakeBoardAPI) viewJSON() map[string]any {
+func (f *fakeMarkerAPI) viewJSON() map[string]any {
 	return map[string]any{
 		"id": f.view.ID, "title": f.view.Title, "view_kind": "kanban", "position": 400,
 		"filter":                    map[string]any{"filter": f.view.Filter},
@@ -61,7 +61,7 @@ func (f *fakeBoardAPI) viewJSON() map[string]any {
 }
 
 // viewRequests counts the requests that touched the view itself.
-func (f *fakeBoardAPI) viewRequests() (reads, writes int) {
+func (f *fakeMarkerAPI) viewRequests() (reads, writes int) {
 	for _, r := range f.requests {
 		switch r {
 		case "GET /api/v1/projects/7/views/21":
@@ -73,10 +73,10 @@ func (f *fakeBoardAPI) viewRequests() (reads, writes int) {
 	return
 }
 
-func newFakeBoard(t *testing.T) (*fakeBoardAPI, *client.ClientWithResponses) {
+func newFakeMarkerBoard(t *testing.T) (*fakeMarkerAPI, *client.ClientWithResponses) {
 	t.Helper()
-	f := &fakeBoardAPI{
-		view:    fakeBoardView{ID: boardView, Title: "Board", Filter: "done = false", DefaultBucketID: todoBucket, DoneBucketID: doneBucket},
+	f := &fakeMarkerAPI{
+		view:    fakeMarkerView{ID: boardView, Title: "Board", Filter: "done = false", DefaultBucketID: todoBucket, DoneBucketID: doneBucket},
 		buckets: map[int]string{todoBucket: "To-Do", doingBucket: "Doing", doneBucket: "Done"},
 		nextID:  100,
 	}
@@ -104,7 +104,7 @@ func newFakeBoard(t *testing.T) (*fakeBoardAPI, *client.ClientWithResponses) {
 	return f, resp.ResourceData.(*client.ClientWithResponses)
 }
 
-func (f *fakeBoardAPI) serve(w http.ResponseWriter, r *http.Request) {
+func (f *fakeMarkerAPI) serve(w http.ResponseWriter, r *http.Request) {
 	const views = "/api/v1/projects/7/views/21"
 	path := r.URL.Path
 	bucketID := 0
@@ -207,14 +207,14 @@ func bucketPlan(h *harness, title string, marks map[string]any) tftypes.Value {
 	return h.object(attrs)
 }
 
-func (f *fakeBoardAPI) markers() (def, done int) {
+func (f *fakeMarkerAPI) markers() (def, done int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.view.DefaultBucketID, f.view.DoneBucketID
 }
 
 func TestBucketMarkersSetTheViewsDefaultAndDoneBucket(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 
 	backlog := h.mustCreate(bucketPlan(h, "Backlog", map[string]any{"is_default_bucket": true}))
@@ -239,7 +239,7 @@ func TestBucketMarkersSetTheViewsDefaultAndDoneBucket(t *testing.T) {
 }
 
 func TestOneBucketCanBeDefaultAndDone(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	st := h.mustCreate(bucketPlan(h, "Only", map[string]any{"is_default_bucket": true, "is_done_bucket": true}))
 	def, done := f.markers()
@@ -249,7 +249,7 @@ func TestOneBucketCanBeDefaultAndDone(t *testing.T) {
 }
 
 func TestBucketsWithoutMarkersLeaveTheViewAlone(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 
 	// null and false are both "do not manage": no request touches the view.
@@ -273,7 +273,7 @@ func TestBucketsWithoutMarkersLeaveTheViewAlone(t *testing.T) {
 }
 
 func TestMovingTheMarkerMovesTheViewsSetting(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	a := h.mustCreate(bucketPlan(h, "A", map[string]any{"is_default_bucket": true, "is_done_bucket": true}))
 	b := h.mustCreate(bucketPlan(h, "B", nil))
@@ -318,7 +318,7 @@ func TestMovingTheMarkerMovesTheViewsSetting(t *testing.T) {
 }
 
 func TestReadReportsAMarkerThatMovedOutsideTerraform(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	st := h.mustCreate(bucketPlan(h, "A", map[string]any{"is_default_bucket": true, "is_done_bucket": true}))
 
@@ -338,7 +338,7 @@ func TestReadReportsAMarkerThatMovedOutsideTerraform(t *testing.T) {
 }
 
 func TestUnmarkedBucketsDoNotCostAViewRead(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	// State as the previous release wrote it: the markers are null.
 	st := h.object(map[string]any{
@@ -358,7 +358,7 @@ func TestUnmarkedBucketsDoNotCostAViewRead(t *testing.T) {
 // in parallel) each read and write the whole view; without a lock the second
 // write puts back the first bucket's old value.
 func TestParallelMarkersDoNotLoseUpdates(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	f.getViewDelay = 30 * time.Millisecond
 	hDef := newHarness(t, NewKanbanBucketResource(), c)
 	hDone := newHarness(t, NewKanbanBucketResource(), c)
@@ -384,7 +384,7 @@ func TestParallelMarkersDoNotLoseUpdates(t *testing.T) {
 // Vikunja resets the view's setting when the marked bucket is deleted; the
 // delete itself must succeed and a refresh of the view then reads null.
 func TestDeletingTheMarkedBucketSucceedsAndVikunjaResetsTheView(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	st := h.mustCreate(bucketPlan(h, "A", map[string]any{"is_default_bucket": true, "is_done_bucket": true}))
 	h.mustDelete(st)
@@ -405,7 +405,7 @@ func TestDeletingTheMarkedBucketSucceedsAndVikunjaResetsTheView(t *testing.T) {
 }
 
 func TestMarkerFailureIsReportedAndTheBucketIsKept(t *testing.T) {
-	f, c := newFakeBoard(t)
+	f, c := newFakeMarkerBoard(t)
 	h := newHarness(t, NewKanbanBucketResource(), c)
 	f.rejectViewWrite = true
 	st, errs := h.create(bucketPlan(h, "X", map[string]any{"is_done_bucket": true}))
