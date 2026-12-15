@@ -11,7 +11,7 @@ permissions:
 jobs:
   build:
     name: Build, vet and unit tests
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
@@ -27,7 +27,7 @@ jobs:
 
   generate:
     name: Generated client is up to date
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@a5ac7e51b41094c92402da3b24376905380afc29 # v4.1.6
@@ -69,7 +69,7 @@ jobs:
 
   release-dry-run:
     name: Release dry run (GoReleaser snapshot)
-    runs-on: self-hosted
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     # Pull requests only: it proves .goreleaser.yml still builds a registry
     # layout. Nothing is published and nothing is signed (no secrets here).
