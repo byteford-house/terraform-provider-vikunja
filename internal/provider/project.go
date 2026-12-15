@@ -21,6 +21,18 @@ type projectModel struct {
 	ParentProjectID types.Int64  `tfsdk:"parent_project_id"`
 }
 
+// projectResourceModel is the state of the vikunja_project resource: the shared
+// model plus the option that only the resource has (the data source schema
+// does not).
+//
+// delete_default_views is a setting of the configuration, not something the
+// API returns, so fromAPI leaves it alone. It is optional and not computed,
+// which is why a state written before it existed (null) plans no change.
+type projectResourceModel struct {
+	projectModel
+	DeleteDefaultViews types.Bool `tfsdk:"delete_default_views"`
+}
+
 // fromAPI copies an API project into the model. Vikunja answers empty
 // strings and 0 for unset values; 0 becomes null for parent_project_id.
 func (m *projectModel) fromAPI(p *client.ModelsProject) {

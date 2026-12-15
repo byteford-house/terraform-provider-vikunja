@@ -17,3 +17,17 @@ resource "vikunja_project_view" "board" {
   title      = "Board"
   view_kind  = "kanban"
 }
+
+# To have only the views declared here, set delete_default_views on the project
+# when it is created; Vikunja's four views are then deleted before the views
+# above exist.
+resource "vikunja_project" "tidy" {
+  title                = "Tidy"
+  delete_default_views = true
+}
+
+resource "vikunja_project_view" "tidy_board" {
+  project_id = vikunja_project.tidy.id
+  title      = "Board"
+  view_kind  = "kanban"
+}

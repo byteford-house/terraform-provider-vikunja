@@ -22,3 +22,25 @@ resource "vikunja_kanban_bucket" "blocked" {
   view_id    = vikunja_project_view.board.view_id
   title      = "Blocked"
 }
+
+# A board that has only the buckets declared here: delete_default_buckets makes
+# the first bucket below delete To-Do, Doing and Done in the same apply. It acts
+# only when the view is created.
+resource "vikunja_project_view" "triage" {
+  project_id             = vikunja_project.home.id
+  title                  = "Triage"
+  view_kind              = "kanban"
+  delete_default_buckets = true
+}
+
+resource "vikunja_kanban_bucket" "inbox" {
+  project_id = vikunja_project.home.id
+  view_id    = vikunja_project_view.triage.view_id
+  title      = "Inbox"
+}
+
+resource "vikunja_kanban_bucket" "later" {
+  project_id = vikunja_project.home.id
+  view_id    = vikunja_project_view.triage.view_id
+  title      = "Later"
+}

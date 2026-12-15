@@ -41,7 +41,9 @@ func (r *kanbanBucketResource) Schema(_ context.Context, _ resource.SchemaReques
 	resp.Schema = schema.Schema{
 		Description: "A bucket (column) of a kanban view. Vikunja creates three buckets (To-Do, Doing, Done) with every " +
 			"kanban view, including the one that comes with a new project; this resource always adds another bucket " +
-			"and leaves those alone. To manage one of them, import it. Vikunja refuses to delete the last bucket of a view.",
+			"and leaves those alone, unless the view was created with `delete_default_buckets` (see " +
+			"`vikunja_project_view`): then the first bucket created in the view deletes them. To manage one of them, " +
+			"import it. Vikunja refuses to delete the last bucket of a view.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description: "`<project_id>/<view_id>/<bucket_id>`. This is also the import id: " +
@@ -117,6 +119,22 @@ func (r *kanbanBucketResource) Create(ctx context.Context, req resource.CreateRe
 	}
 	plan.fromAPI(projectID, viewID, out.JSON201)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// The first bucket of a view whose delete_default_buckets is true deletes
+	// Vikunja's default buckets. Vikunja keeps the last bucket of a view, so
+	// this can only happen now that a declared bucket exists. The state is
+	// saved first: a failure leaves a tainted bucket, and the ids that are
+	// left stay noted for the next bucket of the view.
+	pending := takeDefaultBuckets(r.client, projectID, viewID)
+	if left, err := deleteBuckets(ctx, r.client, projectID, viewID, pending); err != nil {
+		rememberDefaultBuckets(r.client, projectID, viewID, left)
+		resp.Diagnostics.AddError("Deleting the default buckets failed",
+			fmt.Sprintf("%s. The bucket was created and is saved as tainted. Default buckets still in the view: %v; "+
+				"another bucket of this view created in this apply retries, otherwise delete them in Vikunja.", scrub(err.Error()), left))
+	}
 }
 
 func (r *kanbanBucketResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -176,6 +194,19 @@ func (r *kanbanBucketResource) Delete(ctx context.Context, req resource.DeleteRe
 	switch out.StatusCode() {
 	case http.StatusOK, http.StatusNotFound: // already gone is what Delete wants
 	case http.StatusPreconditionFailed:
+		// Vikunja keeps the last bucket of a view. When every bucket of a
+		// view is a Terraform resource (delete_default_buckets), a destroy
+		// reaches that bucket, and failing here would block the destroy of
+		// the view and the project that depend on it. The bucket goes with
+		// its view, so it is dropped from the state with a warning. If it
+		// is not the only bucket the 412 has another cause: an error.
+		ids, lerr := listBucketIDs(ctx, r.client, state.ProjectID.ValueInt64(), state.ViewID.ValueInt64())
+		if lerr == nil && len(ids) == 1 && ids[0] == state.BucketID.ValueInt64() {
+			resp.Diagnostics.AddWarning("Last bucket of the view stays in Vikunja",
+				fmt.Sprintf("Vikunja does not delete the last bucket of a view, so bucket %d stays in view %d until the view is deleted. "+
+					"It is removed from the Terraform state.", state.BucketID.ValueInt64(), state.ViewID.ValueInt64()))
+			return
+		}
 		resp.Diagnostics.AddError("Deleting kanban bucket failed",
 			describeStatus(out.StatusCode(), out.Body)+". Vikunja does not delete the last bucket of a view; "+
 				"keep one bucket, or delete the view (vikunja_project_view) instead.")

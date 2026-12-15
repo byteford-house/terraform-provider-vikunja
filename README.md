@@ -171,6 +171,27 @@ terraform import vikunja_project.home 12
 Destroying a project moves it to Vikunja's trash (Vikunja removes it for good
 after 30 days); the provider treats a trashed project as gone.
 
+Vikunja creates four views (List, Gantt, Table, Kanban) with every new project.
+They are kept by default, so a project with one `vikunja_project_view` has five
+views. To get only the views Terraform declares, set `delete_default_views`
+(optional bool, default `false`):
+
+```hcl
+resource "vikunja_project" "home" {
+  title                = "Home lab"
+  delete_default_views = true # delete Vikunja's four views when the project is created
+}
+```
+
+It acts **only when the project is created**: right after creating the project
+the provider deletes the views it has at that moment, which are Vikunja's four.
+Views declared as `vikunja_project_view` are created after the project and are
+not touched. Setting the option on an existing or imported project deletes
+nothing, and `Read` and `Update` never delete a view. It does not force a
+replacement, and a configuration that does not set it plans no change. The
+equivalent option for the buckets of a kanban view is `delete_default_buckets`
+on `vikunja_project_view` (see `docs/resources/project_view.md`).
+
 ### vikunja_project_webhook
 
 ```hcl

@@ -40,7 +40,9 @@ func (r *projectResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A Vikunja project. Destroying it moves the project to Vikunja's trash, which Vikunja empties after 30 days.",
+		Description: "A Vikunja project. Vikunja creates four views (List, Gantt, Table, Kanban) with every new project; " +
+			"they are kept unless `delete_default_views` is true. " +
+			"Destroying it moves the project to Vikunja's trash, which Vikunja empties after 30 days.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.Int64Attribute{
 				Description:   "Numeric id of the project. Use it to import: `terraform import vikunja_project.x <id>`.",
@@ -78,6 +80,13 @@ func (r *projectResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description: "Id of the parent project. Unset for a top-level project.",
 				Optional:    true,
 			},
+			"delete_default_views": schema.BoolAttribute{
+				Description: "When true, the four views that Vikunja creates with every new project (List, Gantt, Table, Kanban) are " +
+					"deleted right after the project is created, so that the project has only the views declared as " +
+					"`vikunja_project_view`. It acts only when the project is created: setting it on an existing or imported " +
+					"project deletes nothing. Default: false (the default views are kept).",
+				Optional: true,
+			},
 		},
 	}
 }
@@ -95,7 +104,7 @@ func (r *projectResource) Configure(_ context.Context, req resource.ConfigureReq
 }
 
 func (r *projectResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan projectModel
+	var plan projectResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -112,10 +121,21 @@ func (r *projectResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	plan.fromAPI(out.JSON201)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() || !plan.DeleteDefaultViews.ValueBool() {
+		return
+	}
+
+	// Only here, on create: the project is new, so every view it has is one
+	// of Vikunja's defaults. The state is saved first, so that a failure
+	// leaves a tainted project that the next apply replaces, not an orphan.
+	if err := deleteProjectViews(ctx, r.client, plan.ID.ValueInt64()); err != nil {
+		resp.Diagnostics.AddError("Deleting the default views failed",
+			scrub(err.Error())+". The project was created and is saved as tainted: the next apply replaces it.")
+	}
 }
 
 func (r *projectResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	var state projectModel
+	var state projectResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -135,7 +155,7 @@ func (r *projectResource) Read(ctx context.Context, req resource.ReadRequest, re
 }
 
 func (r *projectResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan projectModel
+	var plan projectResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -155,7 +175,7 @@ func (r *projectResource) Update(ctx context.Context, req resource.UpdateRequest
 }
 
 func (r *projectResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	var state projectModel
+	var state projectResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
