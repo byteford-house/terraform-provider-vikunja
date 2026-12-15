@@ -23,6 +23,10 @@ type projectViewModel struct {
 	Position        types.Float64 `tfsdk:"position"`
 	DefaultBucketID types.Int64   `tfsdk:"default_bucket_id"`
 	DoneBucketID    types.Int64   `tfsdk:"done_bucket_id"`
+	// DeleteDefaultBuckets is a setting of the configuration, not something
+	// the API returns, so fromAPI leaves it alone. It is optional and not
+	// computed: a state written before it existed (null) plans no change.
+	DeleteDefaultBuckets types.Bool `tfsdk:"delete_default_buckets"`
 }
 
 // parseImportIDs splits an import id of n slash-separated positive numbers.
@@ -133,6 +137,32 @@ func (m *projectViewModel) toAPI() client.ModelsProjectView {
 		body.DoneBucketId = &id
 	}
 	return body
+}
+
+// deleteProjectViews deletes every view of a project. It is only meant for a
+// project that was created a moment ago, whose views are the four Vikunja
+// creates for every project. A view that is already gone is not an error.
+func deleteProjectViews(ctx context.Context, c *client.ClientWithResponses, projectID int64) error {
+	list, err := c.ListProjectViewsWithResponse(ctx, int(projectID))
+	if err != nil {
+		return err
+	}
+	if list.StatusCode() != http.StatusOK || list.JSON200 == nil {
+		return fmt.Errorf("listing the views of project %d: %s", projectID, describeStatus(list.StatusCode(), list.Body))
+	}
+	for _, v := range *list.JSON200 {
+		if v.Id == nil {
+			continue
+		}
+		out, err := c.DeleteProjectViewWithResponse(ctx, int(projectID), *v.Id)
+		if err != nil {
+			return err
+		}
+		if out.StatusCode() != http.StatusOK && out.StatusCode() != http.StatusNotFound {
+			return fmt.Errorf("deleting view %d of project %d: %s", *v.Id, projectID, describeStatus(out.StatusCode(), out.Body))
+		}
+	}
+	return nil
 }
 
 // getProjectView reads one view. It returns (nil, nil) when the view or its

@@ -5,21 +5,65 @@ A view of a Vikunja project: `list`, `gantt`, `table` or `kanban`.
 ## Default views
 
 Vikunja creates four views with every new project: List (with the filter
-`done = false`), Gantt, Table and Kanban. The provider does not touch them and
-does not try to hide them: `vikunja_project` does not manage views, and
-`vikunja_project_view` always creates one more view. A project that is created
-by Terraform and has one `vikunja_project_view` therefore has five views.
+`done = false`), Gantt, Table and Kanban. By default the provider keeps them:
+`vikunja_project_view` always creates one more view, so a project that is
+created by Terraform and has one `vikunja_project_view` has five views.
 
-To manage one of the default views (rename it, change its filter or position),
-import it with `terraform import`; to find its id, open the view in the web UI
-and read it from the address, or ask the API: `GET /api/v1/projects/<id>/views`.
-Destroying an imported view deletes it in Vikunja.
+To get only the views Terraform declares, set `delete_default_views = true` on
+the `vikunja_project` (see the README, section `vikunja_project`). The provider
+then deletes the four views right after it creates the project, before any
+`vikunja_project_view` exists, so the declared views are never touched. A
+project with four `vikunja_project_view` resources (list, gantt, table,
+kanban) and that option has exactly four views. Vikunja lets a project have no
+view, so nothing has to be kept in between.
+
+To manage one of the default views instead (rename it, change its filter or
+position), import it with `terraform import`; to find its id, open the view in
+the web UI and read it from the address, or ask the API:
+`GET /api/v1/projects/<id>/views`. Destroying an imported view deletes it in
+Vikunja.
 
 A new `kanban` view gets three buckets (To-Do, Doing, Done) from Vikunja, with
-To-Do as the default bucket and Done as the done bucket. They are not
-Terraform resources unless you import them, see `vikunja_kanban_bucket`. To
-choose other default and done buckets, set `is_default_bucket` and
-`is_done_bucket` on buckets you declare there.
+To-Do as the default bucket and Done as the done bucket. By default they are
+kept and are not Terraform resources unless you import them, see
+`vikunja_kanban_bucket`. To choose other default and done buckets, set
+`is_default_bucket` and `is_done_bucket` on buckets you declare there. To get
+only the buckets Terraform declares, set
+`delete_default_buckets = true` on the kanban view:
+
+```hcl
+resource "vikunja_project_view" "board" {
+  project_id             = vikunja_project.home.id
+  title                  = "Board"
+  view_kind              = "kanban"
+  delete_default_buckets = true
+}
+```
+
+Vikunja refuses to delete the last bucket of a view, and the buckets are
+created after the view, so the view resource cannot delete the defaults itself.
+The first `vikunja_kanban_bucket` that is created in the view, in the same
+`terraform apply`, deletes them once its own bucket exists. Every further
+bucket of the view only adds itself. The provider notes the default buckets in
+memory between the creation of the view and that of its first bucket, so the
+view and its buckets must be created in the same apply (the normal case, since
+the buckets refer to `view_id`). A view with the option and no
+`vikunja_kanban_bucket` keeps its three buckets, because Vikunja keeps the last
+bucket of a view.
+
+When Vikunja deletes the view's default or done bucket it resets that setting
+on the view, so after the defaults are gone `default_bucket_id` and
+`done_bucket_id` are null (the state of the view shows the change on the next
+refresh) until a bucket is set as the default or done bucket. Mark a bucket you
+declare with `is_default_bucket` / `is_done_bucket` on `vikunja_kanban_bucket`
+to set them again: the first bucket of the view deletes the defaults first and
+then sets its markers, so the view ends with the buckets you marked.
+
+Both options (`delete_default_views` and `delete_default_buckets`) act only
+when the resource is created. Setting them on an existing or imported view or
+project deletes nothing, `Read` and `Update` never delete anything, they do not
+replace the resource, and a configuration that does not set them plans no
+change.
 
 ## Example
 
@@ -57,6 +101,11 @@ resource "vikunja_project_view" "board" {
   of the view are reset when it is updated.
 - `position` (number, optional): position among the project's views, ascending.
   Vikunja picks one when unset.
+- `delete_default_buckets` (bool, optional): kanban views only (any other
+  `view_kind` is rejected). When `true`, the three buckets Vikunja creates with
+  the view (To-Do, Doing, Done) are deleted in the same apply by the first
+  `vikunja_kanban_bucket` created in the view. Acts only when the view is
+  created. Default: unset, which keeps the buckets.
 
 ## Attributes
 

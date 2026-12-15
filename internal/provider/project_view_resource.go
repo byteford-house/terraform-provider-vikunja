@@ -15,14 +15,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"github.com/byteford-house/terraform-provider-vikunja/internal/client"
 )
 
 var (
-	_ resource.Resource                = &projectViewResource{}
-	_ resource.ResourceWithConfigure   = &projectViewResource{}
-	_ resource.ResourceWithImportState = &projectViewResource{}
+	_ resource.Resource                   = &projectViewResource{}
+	_ resource.ResourceWithConfigure      = &projectViewResource{}
+	_ resource.ResourceWithImportState    = &projectViewResource{}
+	_ resource.ResourceWithValidateConfig = &projectViewResource{}
 )
 
 // NewProjectViewResource returns the vikunja_project_view resource.
@@ -40,8 +42,9 @@ func (r *projectViewResource) Schema(_ context.Context, _ resource.SchemaRequest
 	resp.Schema = schema.Schema{
 		Description: "A view of a Vikunja project (list, gantt, table or kanban). Vikunja already creates four views " +
 			"(List, Gantt, Table and Kanban) with every new project; this resource always adds another view and " +
-			"leaves those alone. To manage one of them, import it. A new kanban view comes with three buckets " +
-			"(To-Do, Doing, Done) that Vikunja creates; see `vikunja_kanban_bucket`.",
+			"leaves those alone unless the project has `delete_default_views` (see `vikunja_project`). To manage one of them, " +
+			"import it. A new kanban view comes with three buckets (To-Do, Doing, Done) that Vikunja creates; they are kept " +
+			"unless `delete_default_buckets` is true, see also `vikunja_kanban_bucket`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Description:   "`<project_id>/<view_id>`. This is also the import id: `terraform import vikunja_project_view.x <project_id>/<view_id>`.",
@@ -100,7 +103,31 @@ func (r *projectViewResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Computed:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
+			"delete_default_buckets": schema.BoolAttribute{
+				Description: "Kanban views only. When true, the three buckets that Vikunja creates with a new kanban view (To-Do, Doing, Done) " +
+					"are deleted in the same apply once the first `vikunja_kanban_bucket` of the view exists, so that the view has only the " +
+					"declared buckets. Vikunja then resets the view's default and done bucket (`default_bucket_id`, `done_bucket_id`). " +
+					"It acts only when the view is created: setting it on an existing or imported view deletes nothing. " +
+					"Without a `vikunja_kanban_bucket` the defaults stay, because Vikunja keeps the last bucket of a view. Default: false.",
+				Optional: true,
+			},
 		},
+	}
+}
+
+// ValidateConfig rejects delete_default_buckets on a view that is not a kanban
+// view: only kanban views have buckets, so the option could never act.
+func (r *projectViewResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var del types.Bool
+	var kind types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("delete_default_buckets"), &del)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("view_kind"), &kind)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if del.ValueBool() && !kind.IsNull() && !kind.IsUnknown() && kind.ValueString() != "kanban" {
+		resp.Diagnostics.AddAttributeError(path.Root("delete_default_buckets"), "Only kanban views have buckets",
+			fmt.Sprintf("delete_default_buckets is set, but view_kind is %q. Remove it, or use view_kind = \"kanban\".", kind.ValueString()))
 	}
 }
 
@@ -134,6 +161,21 @@ func (r *projectViewResource) Create(ctx context.Context, req resource.CreateReq
 	}
 	plan.fromAPI(plan.ProjectID.ValueInt64(), out.JSON201)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	if resp.Diagnostics.HasError() || !plan.DeleteDefaultBuckets.ValueBool() || plan.ViewKind.ValueString() != "kanban" {
+		return
+	}
+
+	// Only here, on create. The buckets cannot be deleted yet (Vikunja keeps
+	// the last one): note them, and the first vikunja_kanban_bucket of this
+	// view deletes them. The state is saved first, so that a failure leaves
+	// a tainted view that the next apply replaces, not an orphan.
+	ids, err := listBucketIDs(ctx, r.client, plan.ProjectID.ValueInt64(), plan.ViewID.ValueInt64())
+	if err != nil {
+		resp.Diagnostics.AddError("Listing the default buckets failed",
+			scrub(err.Error())+". The view was created and is saved as tainted: the next apply replaces it.")
+		return
+	}
+	rememberDefaultBuckets(r.client, plan.ProjectID.ValueInt64(), plan.ViewID.ValueInt64(), ids)
 }
 
 func (r *projectViewResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
