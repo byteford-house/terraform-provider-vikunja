@@ -87,6 +87,27 @@ project by `title`. A token without a permission gets HTTP 401.
 The README has the same sets and says which resources are not covered by them;
 a unit test fails when the two documents differ from the sets the tests use.
 
+`vikunja_project_user_share` and `vikunja_project_team_share` call only the
+routes of the groups `projects_users` and `projects_teams`. Read-only:
+
+```hcl
+permissions = {
+  projects_teams = ["read_all"]
+  projects_users = ["read_all"]
+}
+```
+
+Read and write:
+
+```hcl
+permissions = {
+  projects_teams = ["create", "delete", "read_all", "update"]
+  projects_users = ["create", "delete", "read_all", "update"]
+}
+```
+
+The user that owns the token must be an admin of the shared project.
+
 ## Resources that log in themselves
 
 - `vikunja_api_token` takes its own `username` and `password` and logs in as that

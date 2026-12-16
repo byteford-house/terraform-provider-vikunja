@@ -3713,6 +3713,352 @@
         ]
       }
     },
+    "/projects/{id}/teams": {
+      "get": {
+        "description": "Returns a project with all teams which have access on a given project.",
+        "operationId": "listProjectTeams",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search teams by its name.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.TeamWithPermission"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The teams with their permission."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "No permission to see the project."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get teams on a project",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "put": {
+        "description": "Gives a team access to a project.",
+        "operationId": "createProjectTeam",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.TeamProject"
+              }
+            }
+          },
+          "description": "The team you want to add to the project.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.TeamProject"
+                }
+              }
+            },
+            "description": "The created team\u003c-\u003eproject relation."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid team project object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The team does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Add a team to a project",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/projects/{id}/users": {
+      "get": {
+        "description": "Returns a project with all users which have access on a given project.",
+        "operationId": "listProjectUsers",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The page number. Used for pagination. If not provided, the first page of results is returned.",
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.",
+            "in": "query",
+            "name": "per_page",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Search users by its name.",
+            "in": "query",
+            "name": "s",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/models.UserWithPermission"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "The users with the permission they have."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "No permission to see the project."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Get users on a project",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "put": {
+        "description": "Gives a user access to a project.",
+        "operationId": "createProjectUser",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.ProjectUser"
+              }
+            }
+          },
+          "description": "The user you want to add to the project.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.ProjectUser"
+                }
+              }
+            },
+            "description": "The created user\u003c-\u003eproject relation."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Invalid user project object provided."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Add a user to a project",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
     "/projects/{id}/views/{view}/buckets": {
       "get": {
         "description": "Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.",
@@ -4134,6 +4480,334 @@
         "summary": "Change a webhook target's events.",
         "tags": [
           "webhooks"
+        ]
+      }
+    },
+    "/projects/{projectID}/teams/{teamID}": {
+      "delete": {
+        "description": "Delets a team from a project. The team won't have access to the project anymore.",
+        "operationId": "deleteProjectTeam",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "teamID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The team was successfully deleted."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Team or project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Delete a team from a project",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "post": {
+        "description": "Update a team \u003c-\u003e project relation. Mostly used to update the permission that team has.",
+        "operationId": "updateProjectTeam",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Team ID",
+            "in": "path",
+            "name": "teamID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.TeamProject"
+              }
+            }
+          },
+          "description": "The team you want to update.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.TeamProject"
+                }
+              }
+            },
+            "description": "The updated team \u003c-\u003e project relation."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have admin-access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "Team or project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Update a team \u003c-\u003e project relation",
+        "tags": [
+          "sharing"
+        ]
+      }
+    },
+    "/projects/{projectID}/users/{userID}": {
+      "delete": {
+        "description": "Delets a user from a project. The user won't have access to the project anymore.",
+        "operationId": "deleteProjectUser",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "userID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "The user was successfully removed from the project."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "user or project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Delete a user from a project",
+        "tags": [
+          "sharing"
+        ]
+      },
+      "post": {
+        "description": "Update a user \u003c-\u003e project relation. Mostly used to update the permission that user has.",
+        "operationId": "updateProjectUser",
+        "parameters": [
+          {
+            "description": "Project ID",
+            "in": "path",
+            "name": "projectID",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "User ID",
+            "in": "path",
+            "name": "userID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/models.ProjectUser"
+              }
+            }
+          },
+          "description": "The user you want to update.",
+          "required": true,
+          "x-originalParamName": "project"
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.ProjectUser"
+                }
+              }
+            },
+            "description": "The updated user \u003c-\u003e project relation."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "The user does not have admin-access to the project"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/web.HTTPError"
+                }
+              }
+            },
+            "description": "User or project does not exist."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/models.Message"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [
+          {
+            "JWTKeyAuth": []
+          }
+        ],
+        "summary": "Update a user \u003c-\u003e project relation",
+        "tags": [
+          "sharing"
         ]
       }
     },

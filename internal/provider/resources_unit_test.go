@@ -43,16 +43,18 @@ func TestSplitImportID(t *testing.T) {
 func TestResourcesAreRegisteredWithValidSchemas(t *testing.T) {
 	ctx := context.Background()
 	want := map[string]bool{
-		"vikunja_project":         false,
-		"vikunja_project_webhook": false,
-		"vikunja_team":            false,
-		"vikunja_team_member":     false,
-		"vikunja_project_share":   false,
-		"vikunja_project_view":    false,
-		"vikunja_kanban_bucket":   false,
-		"vikunja_label":           false,
-		"vikunja_user":            false,
-		"vikunja_api_token":       false,
+		"vikunja_project":            false,
+		"vikunja_project_webhook":    false,
+		"vikunja_team":               false,
+		"vikunja_team_member":        false,
+		"vikunja_project_share":      false,
+		"vikunja_project_user_share": false,
+		"vikunja_project_team_share": false,
+		"vikunja_project_view":       false,
+		"vikunja_kanban_bucket":      false,
+		"vikunja_label":              false,
+		"vikunja_user":               false,
+		"vikunja_api_token":          false,
 	}
 	// Vikunja shows a token value only when it creates the token: no import.
 	noImport := map[string]bool{"vikunja_api_token": true}

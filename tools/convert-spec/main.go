@@ -77,6 +77,16 @@ var operations = map[string]string{
 	"GET /projects/{project}/shares/{share}":    "getLinkShare",
 	"DELETE /projects/{project}/shares/{share}": "deleteLinkShare",
 
+	// Sharing a project with a user (by name) and with a team (by id).
+	"GET /projects/{id}/users":                    "listProjectUsers",
+	"PUT /projects/{id}/users":                    "createProjectUser",
+	"POST /projects/{projectID}/users/{userID}":   "updateProjectUser",
+	"DELETE /projects/{projectID}/users/{userID}": "deleteProjectUser",
+	"GET /projects/{id}/teams":                    "listProjectTeams",
+	"PUT /projects/{id}/teams":                    "createProjectTeam",
+	"POST /projects/{projectID}/teams/{teamID}":   "updateProjectTeam",
+	"DELETE /projects/{projectID}/teams/{teamID}": "deleteProjectTeam",
+
 	// Users (the admin endpoints need a Vikunja Pro licence) and API tokens.
 	"GET /admin/users":               "listAdminUsers",
 	"POST /admin/users":              "createAdminUser",
@@ -114,6 +124,15 @@ var fixups = map[string]func(item *openapi3.PathItem, method string, op *openapi
 	// but the route binds the user's name (Vikunja's TeamMember.Update looks
 	// the user up by username).
 	"POST /teams/{id}/members/{userID}/admin": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
+		return pathParamToString(op, "userID")
+	},
+	// The spec calls the last path parameter userID and types it as integer,
+	// but the route is /projects/:project/users/:user and binds the user's
+	// name (ProjectUser.Username has `param:"user"`).
+	"POST /projects/{projectID}/users/{userID}": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
+		return pathParamToString(op, "userID")
+	},
+	"DELETE /projects/{projectID}/users/{userID}": func(_ *openapi3.PathItem, _ string, op *openapi3.Operation) error {
 		return pathParamToString(op, "userID")
 	},
 	// Vikunja v2.8.0 documents "Update a label" as PUT /labels/{id}, but its

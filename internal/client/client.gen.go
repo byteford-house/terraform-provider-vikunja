@@ -397,6 +397,24 @@ type ModelsProject struct {
 	Views   *[]ModelsProjectView `json:"views,omitempty"`
 }
 
+// ModelsProjectUser defines model for models.ProjectUser.
+type ModelsProjectUser struct {
+	// Created A timestamp when this relation was created. You cannot change this value.
+	Created *string `json:"created,omitempty"`
+
+	// Id The unique, numeric id of this project <-> user relation.
+	Id *int `json:"id,omitempty"`
+
+	// Permission The permission this user has. 0 = Read only, 1 = Read & Write, 2 = Admin. See the docs for more details.
+	Permission *ModelsPermission `json:"permission,omitempty"`
+
+	// Updated A timestamp when this relation was last updated. You cannot change this value.
+	Updated *string `json:"updated,omitempty"`
+
+	// Username The username.
+	Username *string `json:"username,omitempty"`
+}
+
 // ModelsProjectView defines model for models.ProjectView.
 type ModelsProjectView struct {
 	// BucketConfiguration When the bucket configuration mode is not `manual`, this field holds the options of that configuration.
@@ -707,6 +725,24 @@ type ModelsTeamMember struct {
 	Username *string `json:"username,omitempty"`
 }
 
+// ModelsTeamProject defines model for models.TeamProject.
+type ModelsTeamProject struct {
+	// Created A timestamp when this relation was created. You cannot change this value.
+	Created *string `json:"created,omitempty"`
+
+	// Id The unique, numeric id of this project <-> team relation.
+	Id *int `json:"id,omitempty"`
+
+	// Permission The permission this team has. 0 = Read only, 1 = Read & Write, 2 = Admin. See the docs for more details.
+	Permission *ModelsPermission `json:"permission,omitempty"`
+
+	// TeamId The team id.
+	TeamId *int `json:"team_id,omitempty"`
+
+	// Updated A timestamp when this relation was last updated. You cannot change this value.
+	Updated *string `json:"updated,omitempty"`
+}
+
 // ModelsTeamUser defines model for models.TeamUser.
 type ModelsTeamUser struct {
 	// Admin Whether the member is an admin of the team. See the docs for more about what a team admin can do
@@ -730,6 +766,66 @@ type ModelsTeamUser struct {
 
 	// Name The full name of the user.
 	Name *string `json:"name,omitempty"`
+
+	// Updated A timestamp when this task was last updated. You cannot change this value.
+	Updated *string `json:"updated,omitempty"`
+
+	// Username The username of the user. Is always unique.
+	Username *string `json:"username,omitempty"`
+}
+
+// ModelsTeamWithPermission defines model for models.TeamWithPermission.
+type ModelsTeamWithPermission struct {
+	// Created A timestamp when this relation was created. You cannot change this value.
+	Created *string `json:"created,omitempty"`
+
+	// CreatedBy The user who created this team.
+	CreatedBy *UserUser `json:"created_by,omitempty"`
+
+	// Description The team's description.
+	Description *string `json:"description,omitempty"`
+
+	// ExternalId The team's external id provided by the openid or ldap provider
+	ExternalId *string `json:"external_id,omitempty"`
+
+	// Id The unique, numeric id of this team.
+	Id *int `json:"id,omitempty"`
+
+	// IsPublic Defines wether the team should be publicly discoverable when sharing a project
+	IsPublic *bool `json:"is_public,omitempty"`
+
+	// Members An array of all members in this team.
+	Members *[]ModelsTeamUser `json:"members,omitempty"`
+
+	// Name The name of this team.
+	Name       *string           `json:"name,omitempty"`
+	Permission *ModelsPermission `json:"permission,omitempty"`
+
+	// Updated A timestamp when this relation was last updated. You cannot change this value.
+	Updated *string `json:"updated,omitempty"`
+}
+
+// ModelsUserWithPermission defines model for models.UserWithPermission.
+type ModelsUserWithPermission struct {
+	// BotOwner The user who created this bot. Only set for bot users.
+	BotOwner *UserUser `json:"bot_owner,omitempty"`
+
+	// BotOwnerId BotOwnerID is the ID of the owning (human) user if this user is a bot.
+	// A non-zero value means this user is a bot and cannot authenticate via password.
+	BotOwnerId *int `json:"bot_owner_id,omitempty"`
+
+	// Created A timestamp when this task was created. You cannot change this value.
+	Created *string `json:"created,omitempty"`
+
+	// Email The user's email address.
+	Email *string `json:"email,omitempty"`
+
+	// Id The unique, numeric id of this user.
+	Id *int `json:"id,omitempty"`
+
+	// Name The full name of the user.
+	Name       *string           `json:"name,omitempty"`
+	Permission *ModelsPermission `json:"permission,omitempty"`
 
 	// Updated A timestamp when this task was last updated. You cannot change this value.
 	Updated *string `json:"updated,omitempty"`
@@ -911,6 +1007,30 @@ type ListProjectsParams struct {
 	Expand *string `form:"expand,omitempty" json:"expand,omitempty"`
 }
 
+// ListProjectTeamsParams defines parameters for ListProjectTeams.
+type ListProjectTeamsParams struct {
+	// Page The page number. Used for pagination. If not provided, the first page of results is returned.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.
+	PerPage *int `form:"per_page,omitempty" json:"per_page,omitempty"`
+
+	// S Search teams by its name.
+	S *string `form:"s,omitempty" json:"s,omitempty"`
+}
+
+// ListProjectUsersParams defines parameters for ListProjectUsers.
+type ListProjectUsersParams struct {
+	// Page The page number. Used for pagination. If not provided, the first page of results is returned.
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage The maximum number of items per page. Note this parameter is limited by the configured maximum of items per page.
+	PerPage *int `form:"per_page,omitempty" json:"per_page,omitempty"`
+
+	// S Search users by its name.
+	S *string `form:"s,omitempty" json:"s,omitempty"`
+}
+
 // ListWebhooksParams defines parameters for ListWebhooks.
 type ListWebhooksParams struct {
 	// Page The page number. Used for pagination. If not provided, the first page of results is returned.
@@ -980,6 +1100,12 @@ type CreateProjectJSONRequestBody = ModelsProject
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = ModelsProject
 
+// CreateProjectTeamJSONRequestBody defines body for CreateProjectTeam for application/json ContentType.
+type CreateProjectTeamJSONRequestBody = ModelsTeamProject
+
+// CreateProjectUserJSONRequestBody defines body for CreateProjectUser for application/json ContentType.
+type CreateProjectUserJSONRequestBody = ModelsProjectUser
+
 // CreateBucketJSONRequestBody defines body for CreateBucket for application/json ContentType.
 type CreateBucketJSONRequestBody = ModelsBucket
 
@@ -988,6 +1114,12 @@ type CreateWebhookJSONRequestBody = ModelsWebhook
 
 // UpdateWebhookJSONRequestBody defines body for UpdateWebhook for application/json ContentType.
 type UpdateWebhookJSONRequestBody = ModelsWebhook
+
+// UpdateProjectTeamJSONRequestBody defines body for UpdateProjectTeam for application/json ContentType.
+type UpdateProjectTeamJSONRequestBody = ModelsTeamProject
+
+// UpdateProjectUserJSONRequestBody defines body for UpdateProjectUser for application/json ContentType.
+type UpdateProjectUserJSONRequestBody = ModelsProjectUser
 
 // UpdateBucketJSONRequestBody defines body for UpdateBucket for application/json ContentType.
 type UpdateBucketJSONRequestBody = ModelsBucket
@@ -1287,6 +1419,56 @@ type ClientInterface interface {
 	// Corresponds with POST /projects/{id} (the `UpdateProject` operationId).
 	UpdateProject(ctx context.Context, id int, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListProjectTeams Get teams on a project
+	//
+	// Returns a project with all teams which have access on a given project.
+	//
+	// Corresponds with GET /projects/{id}/teams (the `ListProjectTeams` operationId).
+	ListProjectTeams(ctx context.Context, id int, params *ListProjectTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProjectTeamWithBody Add a team to a project
+	//
+	// Gives a team access to a project.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+	CreateProjectTeamWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProjectTeam Add a team to a project
+	//
+	// Gives a team access to a project.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+	CreateProjectTeam(ctx context.Context, id int, body CreateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProjectUsers Get users on a project
+	//
+	// Returns a project with all users which have access on a given project.
+	//
+	// Corresponds with GET /projects/{id}/users (the `ListProjectUsers` operationId).
+	ListProjectUsers(ctx context.Context, id int, params *ListProjectUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProjectUserWithBody Add a user to a project
+	//
+	// Gives a user access to a project.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+	CreateProjectUserWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateProjectUser Add a user to a project
+	//
+	// Gives a user access to a project.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+	CreateProjectUser(ctx context.Context, id int, body CreateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListBuckets Get all kanban buckets of a project
 	//
 	// Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.
@@ -1361,6 +1543,56 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /projects/{id}/webhooks/{webhookID} (the `UpdateWebhook` operationId).
 	UpdateWebhook(ctx context.Context, id int, webhookID int, body UpdateWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteProjectTeam Delete a team from a project
+	//
+	// Delets a team from a project. The team won't have access to the project anymore.
+	//
+	// Corresponds with DELETE /projects/{projectID}/teams/{teamID} (the `DeleteProjectTeam` operationId).
+	DeleteProjectTeam(ctx context.Context, projectID int, teamID int, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateProjectTeamWithBody Update a team <-> project relation
+	//
+	// Update a team <-> project relation. Mostly used to update the permission that team has.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+	UpdateProjectTeamWithBody(ctx context.Context, projectID int, teamID int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateProjectTeam Update a team <-> project relation
+	//
+	// Update a team <-> project relation. Mostly used to update the permission that team has.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+	UpdateProjectTeam(ctx context.Context, projectID int, teamID int, body UpdateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteProjectUser Delete a user from a project
+	//
+	// Delets a user from a project. The user won't have access to the project anymore.
+	//
+	// Corresponds with DELETE /projects/{projectID}/users/{userID} (the `DeleteProjectUser` operationId).
+	DeleteProjectUser(ctx context.Context, projectID int, userID string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateProjectUserWithBody Update a user <-> project relation
+	//
+	// Update a user <-> project relation. Mostly used to update the permission that user has.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+	UpdateProjectUserWithBody(ctx context.Context, projectID int, userID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateProjectUser Update a user <-> project relation
+	//
+	// Update a user <-> project relation. Mostly used to update the permission that user has.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+	UpdateProjectUser(ctx context.Context, projectID int, userID string, body UpdateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteBucket Deletes an existing bucket
 	//
@@ -2045,6 +2277,116 @@ func (c *Client) UpdateProject(ctx context.Context, id int, body UpdateProjectJS
 	return c.Client.Do(req)
 }
 
+// ListProjectTeams Get teams on a project
+//
+// Returns a project with all teams which have access on a given project.
+//
+// Corresponds with GET /projects/{id}/teams (the `ListProjectTeams` operationId).
+func (c *Client) ListProjectTeams(ctx context.Context, id int, params *ListProjectTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProjectTeamsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProjectTeamWithBody Add a team to a project
+//
+// Gives a team access to a project.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+func (c *Client) CreateProjectTeamWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProjectTeamRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProjectTeam Add a team to a project
+//
+// Gives a team access to a project.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+func (c *Client) CreateProjectTeam(ctx context.Context, id int, body CreateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProjectTeamRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProjectUsers Get users on a project
+//
+// Returns a project with all users which have access on a given project.
+//
+// Corresponds with GET /projects/{id}/users (the `ListProjectUsers` operationId).
+func (c *Client) ListProjectUsers(ctx context.Context, id int, params *ListProjectUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProjectUsersRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProjectUserWithBody Add a user to a project
+//
+// Gives a user access to a project.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+func (c *Client) CreateProjectUserWithBody(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProjectUserRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateProjectUser Add a user to a project
+//
+// Gives a user access to a project.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+func (c *Client) CreateProjectUser(ctx context.Context, id int, body CreateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateProjectUserRequest(c.Server, id, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListBuckets Get all kanban buckets of a project
 //
 // Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.
@@ -2200,6 +2542,116 @@ func (c *Client) UpdateWebhookWithBody(ctx context.Context, id int, webhookID in
 // Corresponds with POST /projects/{id}/webhooks/{webhookID} (the `UpdateWebhook` operationId).
 func (c *Client) UpdateWebhook(ctx context.Context, id int, webhookID int, body UpdateWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateWebhookRequest(c.Server, id, webhookID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteProjectTeam Delete a team from a project
+//
+// Delets a team from a project. The team won't have access to the project anymore.
+//
+// Corresponds with DELETE /projects/{projectID}/teams/{teamID} (the `DeleteProjectTeam` operationId).
+func (c *Client) DeleteProjectTeam(ctx context.Context, projectID int, teamID int, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteProjectTeamRequest(c.Server, projectID, teamID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateProjectTeamWithBody Update a team <-> project relation
+//
+// Update a team <-> project relation. Mostly used to update the permission that team has.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+func (c *Client) UpdateProjectTeamWithBody(ctx context.Context, projectID int, teamID int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateProjectTeamRequestWithBody(c.Server, projectID, teamID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateProjectTeam Update a team <-> project relation
+//
+// Update a team <-> project relation. Mostly used to update the permission that team has.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+func (c *Client) UpdateProjectTeam(ctx context.Context, projectID int, teamID int, body UpdateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateProjectTeamRequest(c.Server, projectID, teamID, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteProjectUser Delete a user from a project
+//
+// Delets a user from a project. The user won't have access to the project anymore.
+//
+// Corresponds with DELETE /projects/{projectID}/users/{userID} (the `DeleteProjectUser` operationId).
+func (c *Client) DeleteProjectUser(ctx context.Context, projectID int, userID string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteProjectUserRequest(c.Server, projectID, userID)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateProjectUserWithBody Update a user <-> project relation
+//
+// Update a user <-> project relation. Mostly used to update the permission that user has.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+func (c *Client) UpdateProjectUserWithBody(ctx context.Context, projectID int, userID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateProjectUserRequestWithBody(c.Server, projectID, userID, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateProjectUser Update a user <-> project relation
+//
+// Update a user <-> project relation. Mostly used to update the permission that user has.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+func (c *Client) UpdateProjectUser(ctx context.Context, projectID int, userID string, body UpdateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateProjectUserRequest(c.Server, projectID, userID, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3555,6 +4007,270 @@ func NewUpdateProjectRequestWithBody(server string, id int, contentType string, 
 	return req, nil
 }
 
+// NewListProjectTeamsRequest constructs an http.Request for the ListProjectTeams method
+func NewListProjectTeamsRequest(server string, id int, params *ListProjectTeamsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "per_page", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.S != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "s", *params.S, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateProjectTeamRequest calls the generic CreateProjectTeam builder with application/json body
+func NewCreateProjectTeamRequest(server string, id int, body CreateProjectTeamJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateProjectTeamRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreateProjectTeamRequestWithBody constructs an http.Request for the CreateProjectTeam method, with any body, and a specified content type
+func NewCreateProjectTeamRequestWithBody(server string, id int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListProjectUsersRequest constructs an http.Request for the ListProjectUsers method
+func NewListProjectUsersRequest(server string, id int, params *ListProjectUsersParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/users"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "per_page", *params.PerPage, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.S != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "s", *params.S, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateProjectUserRequest calls the generic CreateProjectUser builder with application/json body
+func NewCreateProjectUserRequest(server string, id int, body CreateProjectUserJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateProjectUserRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCreateProjectUserRequestWithBody constructs an http.Request for the CreateProjectUser method, with any body, and a specified content type
+func NewCreateProjectUserRequestWithBody(server string, id int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/users"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListBucketsRequest constructs an http.Request for the ListBuckets method
 func NewListBucketsRequest(server string, id int, view int) (*http.Request, error) {
 	var err error
@@ -3846,6 +4562,196 @@ func NewUpdateWebhookRequestWithBody(server string, id int, webhookID int, conte
 	}
 
 	operationPath := "/projects/" + pathParam0 + "/webhooks/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteProjectTeamRequest constructs an http.Request for the DeleteProjectTeam method
+func NewDeleteProjectTeamRequest(server string, projectID int, teamID int) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectID", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "teamID", teamID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/teams/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateProjectTeamRequest calls the generic UpdateProjectTeam builder with application/json body
+func NewUpdateProjectTeamRequest(server string, projectID int, teamID int, body UpdateProjectTeamJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateProjectTeamRequestWithBody(server, projectID, teamID, "application/json", bodyReader)
+}
+
+// NewUpdateProjectTeamRequestWithBody constructs an http.Request for the UpdateProjectTeam method, with any body, and a specified content type
+func NewUpdateProjectTeamRequestWithBody(server string, projectID int, teamID int, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectID", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "teamID", teamID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/teams/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteProjectUserRequest constructs an http.Request for the DeleteProjectUser method
+func NewDeleteProjectUserRequest(server string, projectID int, userID string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectID", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userID", userID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/users/" + pathParam1
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateProjectUserRequest calls the generic UpdateProjectUser builder with application/json body
+func NewUpdateProjectUserRequest(server string, projectID int, userID string, body UpdateProjectUserJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateProjectUserRequestWithBody(server, projectID, userID, "application/json", bodyReader)
+}
+
+// NewUpdateProjectUserRequestWithBody constructs an http.Request for the UpdateProjectUser method, with any body, and a specified content type
+func NewUpdateProjectUserRequestWithBody(server string, projectID int, userID string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectID", projectID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "integer", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "userID", userID, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/users/" + pathParam1
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -5179,6 +6085,60 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /projects/{id} (the `UpdateProject` operationId).
 	UpdateProjectWithResponse(ctx context.Context, id int, body UpdateProjectJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectResponse, error)
 
+	// ListProjectTeamsWithResponse Get teams on a project
+	//
+	// Returns a project with all teams which have access on a given project.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{id}/teams (the `ListProjectTeams` operationId).
+	ListProjectTeamsWithResponse(ctx context.Context, id int, params *ListProjectTeamsParams, reqEditors ...RequestEditorFn) (*ListProjectTeamsResponse, error)
+
+	// CreateProjectTeamWithBodyWithResponse Add a team to a project
+	//
+	// Gives a team access to a project.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+	CreateProjectTeamWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProjectTeamResponse, error)
+
+	// CreateProjectTeamWithResponse Add a team to a project
+	//
+	// Gives a team access to a project.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+	CreateProjectTeamWithResponse(ctx context.Context, id int, body CreateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProjectTeamResponse, error)
+
+	// ListProjectUsersWithResponse Get users on a project
+	//
+	// Returns a project with all users which have access on a given project.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{id}/users (the `ListProjectUsers` operationId).
+	ListProjectUsersWithResponse(ctx context.Context, id int, params *ListProjectUsersParams, reqEditors ...RequestEditorFn) (*ListProjectUsersResponse, error)
+
+	// CreateProjectUserWithBodyWithResponse Add a user to a project
+	//
+	// Gives a user access to a project.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+	CreateProjectUserWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProjectUserResponse, error)
+
+	// CreateProjectUserWithResponse Add a user to a project
+	//
+	// Gives a user access to a project.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+	CreateProjectUserWithResponse(ctx context.Context, id int, body CreateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProjectUserResponse, error)
+
 	// ListBucketsWithResponse Get all kanban buckets of a project
 	//
 	// Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.
@@ -5259,6 +6219,60 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /projects/{id}/webhooks/{webhookID} (the `UpdateWebhook` operationId).
 	UpdateWebhookWithResponse(ctx context.Context, id int, webhookID int, body UpdateWebhookJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateWebhookResponse, error)
+
+	// DeleteProjectTeamWithResponse Delete a team from a project
+	//
+	// Delets a team from a project. The team won't have access to the project anymore.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /projects/{projectID}/teams/{teamID} (the `DeleteProjectTeam` operationId).
+	DeleteProjectTeamWithResponse(ctx context.Context, projectID int, teamID int, reqEditors ...RequestEditorFn) (*DeleteProjectTeamResponse, error)
+
+	// UpdateProjectTeamWithBodyWithResponse Update a team <-> project relation
+	//
+	// Update a team <-> project relation. Mostly used to update the permission that team has.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+	UpdateProjectTeamWithBodyWithResponse(ctx context.Context, projectID int, teamID int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateProjectTeamResponse, error)
+
+	// UpdateProjectTeamWithResponse Update a team <-> project relation
+	//
+	// Update a team <-> project relation. Mostly used to update the permission that team has.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+	UpdateProjectTeamWithResponse(ctx context.Context, projectID int, teamID int, body UpdateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectTeamResponse, error)
+
+	// DeleteProjectUserWithResponse Delete a user from a project
+	//
+	// Delets a user from a project. The user won't have access to the project anymore.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /projects/{projectID}/users/{userID} (the `DeleteProjectUser` operationId).
+	DeleteProjectUserWithResponse(ctx context.Context, projectID int, userID string, reqEditors ...RequestEditorFn) (*DeleteProjectUserResponse, error)
+
+	// UpdateProjectUserWithBodyWithResponse Update a user <-> project relation
+	//
+	// Update a user <-> project relation. Mostly used to update the permission that user has.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+	UpdateProjectUserWithBodyWithResponse(ctx context.Context, projectID int, userID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateProjectUserResponse, error)
+
+	// UpdateProjectUserWithResponse Update a user <-> project relation
+	//
+	// Update a user <-> project relation. Mostly used to update the permission that user has.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+	UpdateProjectUserWithResponse(ctx context.Context, projectID int, userID string, body UpdateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectUserResponse, error)
 
 	// DeleteBucketWithResponse Deletes an existing bucket
 	//
@@ -6439,6 +7453,254 @@ func (r UpdateProjectResponse) ContentType() string {
 	return ""
 }
 
+type ListProjectTeamsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]ModelsTeamWithPermission
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProjectTeamsResponse) GetJSON200() *[]ModelsTeamWithPermission {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListProjectTeamsResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListProjectTeamsResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProjectTeamsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProjectTeamsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProjectTeamsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProjectTeamsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateProjectTeamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ModelsTeamProject
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WebHTTPError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateProjectTeamResponse) GetJSON201() *ModelsTeamProject {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateProjectTeamResponse) GetJSON400() *WebHTTPError {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateProjectTeamResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateProjectTeamResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateProjectTeamResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateProjectTeamResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateProjectTeamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateProjectTeamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateProjectTeamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListProjectUsersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *[]ModelsUserWithPermission
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProjectUsersResponse) GetJSON200() *[]ModelsUserWithPermission {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListProjectUsersResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r ListProjectUsersResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProjectUsersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProjectUsersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProjectUsersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProjectUsersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateProjectUserResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ModelsProjectUser
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *WebHTTPError
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateProjectUserResponse) GetJSON201() *ModelsProjectUser {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CreateProjectUserResponse) GetJSON400() *WebHTTPError {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateProjectUserResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CreateProjectUserResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r CreateProjectUserResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateProjectUserResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateProjectUserResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateProjectUserResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateProjectUserResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListBucketsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -6756,6 +8018,254 @@ func (r UpdateWebhookResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateWebhookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteProjectTeamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ModelsMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteProjectTeamResponse) GetJSON200() *ModelsMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteProjectTeamResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteProjectTeamResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteProjectTeamResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteProjectTeamResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteProjectTeamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteProjectTeamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteProjectTeamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateProjectTeamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ModelsTeamProject
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateProjectTeamResponse) GetJSON200() *ModelsTeamProject {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateProjectTeamResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateProjectTeamResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r UpdateProjectTeamResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateProjectTeamResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateProjectTeamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateProjectTeamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateProjectTeamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeleteProjectUserResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ModelsMessage
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DeleteProjectUserResponse) GetJSON200() *ModelsMessage {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteProjectUserResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteProjectUserResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r DeleteProjectUserResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteProjectUserResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteProjectUserResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteProjectUserResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteProjectUserResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateProjectUserResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ModelsProjectUser
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *WebHTTPError
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *WebHTTPError
+	// JSON500 the response for an HTTP 500 `application/json` response
+	JSON500 *ModelsMessage
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateProjectUserResponse) GetJSON200() *ModelsProjectUser {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UpdateProjectUserResponse) GetJSON403() *WebHTTPError {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UpdateProjectUserResponse) GetJSON404() *WebHTTPError {
+	return r.JSON404
+}
+
+// GetJSON500 returns the response for an HTTP 500 `application/json` response
+func (r UpdateProjectUserResponse) GetJSON500() *ModelsMessage {
+	return r.JSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateProjectUserResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateProjectUserResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateProjectUserResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateProjectUserResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -8332,6 +9842,96 @@ func (c *ClientWithResponses) UpdateProjectWithResponse(ctx context.Context, id 
 	return ParseUpdateProjectResponse(rsp)
 }
 
+// ListProjectTeamsWithResponse Get teams on a project
+//
+// Returns a project with all teams which have access on a given project.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{id}/teams (the `ListProjectTeams` operationId).
+func (c *ClientWithResponses) ListProjectTeamsWithResponse(ctx context.Context, id int, params *ListProjectTeamsParams, reqEditors ...RequestEditorFn) (*ListProjectTeamsResponse, error) {
+	rsp, err := c.ListProjectTeams(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProjectTeamsResponse(rsp)
+}
+
+// CreateProjectTeamWithBodyWithResponse Add a team to a project
+//
+// Gives a team access to a project.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+func (c *ClientWithResponses) CreateProjectTeamWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProjectTeamResponse, error) {
+	rsp, err := c.CreateProjectTeamWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProjectTeamResponse(rsp)
+}
+
+// CreateProjectTeamWithResponse Add a team to a project
+//
+// Gives a team access to a project.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /projects/{id}/teams (the `CreateProjectTeam` operationId).
+func (c *ClientWithResponses) CreateProjectTeamWithResponse(ctx context.Context, id int, body CreateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProjectTeamResponse, error) {
+	rsp, err := c.CreateProjectTeam(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProjectTeamResponse(rsp)
+}
+
+// ListProjectUsersWithResponse Get users on a project
+//
+// Returns a project with all users which have access on a given project.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{id}/users (the `ListProjectUsers` operationId).
+func (c *ClientWithResponses) ListProjectUsersWithResponse(ctx context.Context, id int, params *ListProjectUsersParams, reqEditors ...RequestEditorFn) (*ListProjectUsersResponse, error) {
+	rsp, err := c.ListProjectUsers(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProjectUsersResponse(rsp)
+}
+
+// CreateProjectUserWithBodyWithResponse Add a user to a project
+//
+// Gives a user access to a project.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+func (c *ClientWithResponses) CreateProjectUserWithBodyWithResponse(ctx context.Context, id int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateProjectUserResponse, error) {
+	rsp, err := c.CreateProjectUserWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProjectUserResponse(rsp)
+}
+
+// CreateProjectUserWithResponse Add a user to a project
+//
+// Gives a user access to a project.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /projects/{id}/users (the `CreateProjectUser` operationId).
+func (c *ClientWithResponses) CreateProjectUserWithResponse(ctx context.Context, id int, body CreateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateProjectUserResponse, error) {
+	rsp, err := c.CreateProjectUser(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateProjectUserResponse(rsp)
+}
+
 // ListBucketsWithResponse Get all kanban buckets of a project
 //
 // Returns all kanban buckets which belong to that project. Buckets are always sorted by their `position` in ascending order. To get all buckets with their tasks, use the tasks endpoint with a kanban view.
@@ -8465,6 +10065,96 @@ func (c *ClientWithResponses) UpdateWebhookWithResponse(ctx context.Context, id 
 		return nil, err
 	}
 	return ParseUpdateWebhookResponse(rsp)
+}
+
+// DeleteProjectTeamWithResponse Delete a team from a project
+//
+// Delets a team from a project. The team won't have access to the project anymore.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /projects/{projectID}/teams/{teamID} (the `DeleteProjectTeam` operationId).
+func (c *ClientWithResponses) DeleteProjectTeamWithResponse(ctx context.Context, projectID int, teamID int, reqEditors ...RequestEditorFn) (*DeleteProjectTeamResponse, error) {
+	rsp, err := c.DeleteProjectTeam(ctx, projectID, teamID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteProjectTeamResponse(rsp)
+}
+
+// UpdateProjectTeamWithBodyWithResponse Update a team <-> project relation
+//
+// Update a team <-> project relation. Mostly used to update the permission that team has.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+func (c *ClientWithResponses) UpdateProjectTeamWithBodyWithResponse(ctx context.Context, projectID int, teamID int, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateProjectTeamResponse, error) {
+	rsp, err := c.UpdateProjectTeamWithBody(ctx, projectID, teamID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateProjectTeamResponse(rsp)
+}
+
+// UpdateProjectTeamWithResponse Update a team <-> project relation
+//
+// Update a team <-> project relation. Mostly used to update the permission that team has.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectID}/teams/{teamID} (the `UpdateProjectTeam` operationId).
+func (c *ClientWithResponses) UpdateProjectTeamWithResponse(ctx context.Context, projectID int, teamID int, body UpdateProjectTeamJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectTeamResponse, error) {
+	rsp, err := c.UpdateProjectTeam(ctx, projectID, teamID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateProjectTeamResponse(rsp)
+}
+
+// DeleteProjectUserWithResponse Delete a user from a project
+//
+// Delets a user from a project. The user won't have access to the project anymore.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /projects/{projectID}/users/{userID} (the `DeleteProjectUser` operationId).
+func (c *ClientWithResponses) DeleteProjectUserWithResponse(ctx context.Context, projectID int, userID string, reqEditors ...RequestEditorFn) (*DeleteProjectUserResponse, error) {
+	rsp, err := c.DeleteProjectUser(ctx, projectID, userID, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteProjectUserResponse(rsp)
+}
+
+// UpdateProjectUserWithBodyWithResponse Update a user <-> project relation
+//
+// Update a user <-> project relation. Mostly used to update the permission that user has.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+func (c *ClientWithResponses) UpdateProjectUserWithBodyWithResponse(ctx context.Context, projectID int, userID string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateProjectUserResponse, error) {
+	rsp, err := c.UpdateProjectUserWithBody(ctx, projectID, userID, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateProjectUserResponse(rsp)
+}
+
+// UpdateProjectUserWithResponse Update a user <-> project relation
+//
+// Update a user <-> project relation. Mostly used to update the permission that user has.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectID}/users/{userID} (the `UpdateProjectUser` operationId).
+func (c *ClientWithResponses) UpdateProjectUserWithResponse(ctx context.Context, projectID int, userID string, body UpdateProjectUserJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateProjectUserResponse, error) {
+	rsp, err := c.UpdateProjectUser(ctx, projectID, userID, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateProjectUserResponse(rsp)
 }
 
 // DeleteBucketWithResponse Deletes an existing bucket
@@ -9588,6 +11278,194 @@ func ParseUpdateProjectResponse(rsp *http.Response) (*UpdateProjectResponse, err
 	return response, nil
 }
 
+// ParseListProjectTeamsResponse parses an HTTP response from a ListProjectTeamsWithResponse call
+func ParseListProjectTeamsResponse(rsp *http.Response) (*ListProjectTeamsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProjectTeamsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ModelsTeamWithPermission
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateProjectTeamResponse parses an HTTP response from a CreateProjectTeamWithResponse call
+func ParseCreateProjectTeamResponse(rsp *http.Response) (*CreateProjectTeamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateProjectTeamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ModelsTeamProject
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProjectUsersResponse parses an HTTP response from a ListProjectUsersWithResponse call
+func ParseListProjectUsersResponse(rsp *http.Response) (*ListProjectUsersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProjectUsersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ModelsUserWithPermission
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateProjectUserResponse parses an HTTP response from a CreateProjectUserWithResponse call
+func ParseCreateProjectUserResponse(rsp *http.Response) (*CreateProjectUserResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateProjectUserResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ModelsProjectUser
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListBucketsResponse parses an HTTP response from a ListBucketsWithResponse call
 func ParseListBucketsResponse(rsp *http.Response) (*ListBucketsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -9801,6 +11679,194 @@ func ParseUpdateWebhookResponse(rsp *http.Response) (*UpdateWebhookResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteProjectTeamResponse parses an HTTP response from a DeleteProjectTeamWithResponse call
+func ParseDeleteProjectTeamResponse(rsp *http.Response) (*DeleteProjectTeamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteProjectTeamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateProjectTeamResponse parses an HTTP response from a UpdateProjectTeamWithResponse call
+func ParseUpdateProjectTeamResponse(rsp *http.Response) (*UpdateProjectTeamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateProjectTeamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ModelsTeamProject
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteProjectUserResponse parses an HTTP response from a DeleteProjectUserWithResponse call
+func ParseDeleteProjectUserResponse(rsp *http.Response) (*DeleteProjectUserResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteProjectUserResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ModelsMessage
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateProjectUserResponse parses an HTTP response from a UpdateProjectUserWithResponse call
+func ParseUpdateProjectUserResponse(rsp *http.Response) (*UpdateProjectUserResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateProjectUserResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ModelsProjectUser
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest WebHTTPError
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest WebHTTPError
