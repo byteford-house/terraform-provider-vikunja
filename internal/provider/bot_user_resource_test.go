@@ -583,6 +583,10 @@ func TestBotUserErrorsLeakNothing(t *testing.T) {
 // With an API token as the provider's credential the bot routes answer 401:
 // the error says what to use instead.
 func TestBotUserWithAnAPITokenCredential(t *testing.T) {
+	// The acceptance run sets the login variables; the provider refuses both.
+	for _, name := range []string{envUsername, envPassword, envAPIToken} {
+		t.Setenv(name, "")
+	}
 	_, srv := startFakeBotAPI(t)
 	resp := configureWithToken(t, sp(srv.URL), nil, nil, sp("tk_"+strings.Repeat("0", 40)))
 	if resp.Diagnostics.HasError() {

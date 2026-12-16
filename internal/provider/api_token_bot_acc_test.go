@@ -23,7 +23,8 @@ type testAccBotToken struct {
 
 // testAccCheckBotTokenWorks proves, for the token of a bot:
 //   - GET /api/v1/projects with it answers 200 (it is a working credential),
-//   - GET /api/v1/user answers with the bot's user name (it acts as the bot),
+//   - GET /api/v1/user (in the permission set too) answers with the bot's user
+//     name: it acts as the bot, not as the owner,
 //   - GET /api/v1/labels, a route outside the permission set, answers 401 or
 //     403 (the permission set limits it),
 //   - the token is listed under the bot (GET /api/v2/tokens?owner_id=<bot>)
@@ -131,7 +132,9 @@ func TestAccAPITokenForBot(t *testing.T) {
 	const tokenName, botName = "vikunja_api_token.test", "vikunja_bot_user.bot"
 	suffix := testAccSuffix(t)
 	username := "bot-tfacc-tk-" + suffix
+	// The permission set: list projects, and read who the token is (GET /user).
 	group, permission := testAccRoutePermission(t, http.MethodGet, apiPath+"/projects")
+	userGroup, userPermission := testAccRoutePermission(t, http.MethodGet, apiPath+"/user")
 
 	config := func(title, expires string) string {
 		return fmt.Sprintf(`
@@ -142,10 +145,10 @@ resource "vikunja_bot_user" "bot" {
 resource "vikunja_api_token" "test" {
   bot_id      = vikunja_bot_user.bot.id
   title       = %q
-  permissions = { %q = [%q] }
+  permissions = { %q = [%q], %q = [%q] }
   expires_at  = %q
 }
-`, username, title, group, permission, expires)
+`, username, title, group, permission, userGroup, userPermission, expires)
 	}
 
 	var id, token, botID, firstID, firstToken string
