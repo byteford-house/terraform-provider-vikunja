@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
@@ -21,8 +23,9 @@ import (
 )
 
 var (
-	_ resource.Resource              = &apiTokenResource{}
-	_ resource.ResourceWithConfigure = &apiTokenResource{}
+	_ resource.Resource                   = &apiTokenResource{}
+	_ resource.ResourceWithConfigure      = &apiTokenResource{}
+	_ resource.ResourceWithValidateConfig = &apiTokenResource{}
 )
 
 // NewAPITokenResource returns the vikunja_api_token resource. It has no import:
@@ -35,11 +38,15 @@ type apiTokenResource struct {
 
 // apiTokenModel is the Terraform state of an API token. Everything except the
 // id is what the configuration says: the API cannot change a token and never
-// shows its value again, so there is nothing to refresh from it.
+// shows its value again, so there is nothing to refresh from it. A token is
+// made in one of two modes: for the user with username and password (they are
+// set, bot_id is null), or for an owned bot user with the provider's own
+// credential (bot_id is set, username and password are null).
 type apiTokenModel struct {
 	ID          types.Int64  `tfsdk:"id"`
 	Username    types.String `tfsdk:"username"`
 	Password    types.String `tfsdk:"password"`
+	BotID       types.Int64  `tfsdk:"bot_id"`
 	Title       types.String `tfsdk:"title"`
 	Permissions types.Map    `tfsdk:"permissions"`
 	ExpiresAt   types.String `tfsdk:"expires_at"`
@@ -68,9 +75,12 @@ func (r *apiTokenResource) Metadata(_ context.Context, req resource.MetadataRequ
 func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	replace := []planmodifier.String{stringplanmodifier.RequiresReplace()}
 	resp.Schema = schema.Schema{
-		Description: "An API token of a Vikunja user. Vikunja creates tokens for the user that is logged in, so the provider logs in as the user with `username` and `password` " +
-			"(on create, read and delete) and calls `PUT /tokens` there. The user must be able to log in with a password: users made with `vikunja_user` or by registration can, " +
-			"Vikunja's built-in bot users cannot. Vikunja cannot change a token, so changing any argument replaces it. " +
+		Description: "An API token of a Vikunja user, in one of two modes; set exactly one. " +
+			"Login mode (`username` and `password`): Vikunja creates tokens for the user that is logged in, so the provider logs in as the user (on create, read and delete) and calls `PUT /tokens` there. " +
+			"The user must be able to log in with a password: users made with `vikunja_user` or by registration can, Vikunja's built-in bot users cannot. " +
+			"Bot mode (`bot_id`): a token for a bot user (`vikunja_bot_user`) that the provider's own user owns, made with the provider's own credential and `owner_id`; there is no login as the bot and no password. " +
+			"That credential must be a login (`username` and `password` in the provider block), not an API token. " +
+			"Vikunja cannot change a token, so changing any argument replaces it. " +
 			"The token value is shown only when the token is created; it is sensitive and kept in the Terraform state. There is no import.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.Int64Attribute{
@@ -79,15 +89,22 @@ func (r *apiTokenResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"username": schema.StringAttribute{
-				Description:   "User name to log in with; the token belongs to this user.",
-				Required:      true,
+				Description:   "Login mode: user name to log in with; the token belongs to this user. Set together with `password`, and not together with `bot_id`.",
+				Optional:      true,
 				PlanModifiers: replace,
 			},
 			"password": schema.StringAttribute{
-				Description:   "Password of that user. Sensitive; kept in the Terraform state.",
-				Required:      true,
+				Description:   "Login mode: password of that user. Sensitive; kept in the Terraform state.",
+				Optional:      true,
 				Sensitive:     true,
 				PlanModifiers: replace,
+			},
+			"bot_id": schema.Int64Attribute{
+				Description: "Bot mode: numeric id of the bot user (`vikunja_bot_user.x.id`) the token is for. The provider's user must own the bot. " +
+					"Not to be combined with `username` or `password`.",
+				Optional:      true,
+				Validators:    []validator.Int64{int64validator.AtLeast(1)},
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"title": schema.StringAttribute{
 				Description:   "Title of the token.",
@@ -122,6 +139,38 @@ func (r *apiTokenResource) Configure(_ context.Context, req resource.ConfigureRe
 	if c := apiClient(req.ProviderData, &resp.Diagnostics); c != nil {
 		r.client = c
 	}
+}
+
+// ValidateConfig requires exactly one of the two modes: bot_id, or username
+// together with password. A value that is not known yet counts as set.
+func (r *apiTokenResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var username, password types.String
+	var botID types.Int64
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("username"), &username)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password"), &password)...)
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("bot_id"), &botID)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	bot := !botID.IsNull()
+	login := !username.IsNull() || !password.IsNull()
+	switch {
+	case bot && login:
+		resp.Diagnostics.AddAttributeError(path.Root("bot_id"), "Conflicting token modes",
+			"Set either bot_id (a token for a bot user, made with the provider's own credential) or username and password (a token for that user, made by logging in as it), not both.")
+	case !bot && !login:
+		resp.Diagnostics.AddError("Missing token mode",
+			"Set either bot_id (a token for a bot user that the provider's user owns) or username and password (a token for that user).")
+	case !bot && username.IsNull():
+		resp.Diagnostics.AddAttributeError(path.Root("username"), "Missing username", "The password is set, so set username too (or use bot_id).")
+	case !bot && password.IsNull():
+		resp.Diagnostics.AddAttributeError(path.Root("password"), "Missing password", "The username is set, so set password too (or use bot_id).")
+	}
+}
+
+// botAPI returns the v2 client for the bot mode.
+func (r *apiTokenResource) botAPI() (*v2API, error) {
+	return newV2API(r.client)
 }
 
 // loginAs returns a client that is logged in as another user of the same
@@ -176,13 +225,17 @@ func (r *apiTokenResource) Create(ctx context.Context, req resource.CreateReques
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	password := plan.Password.ValueString()
 
 	var permissions map[string][]string
 	resp.Diagnostics.Append(plan.Permissions.ElementsAs(ctx, &permissions, false)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if !plan.BotID.IsNull() {
+		r.createForBot(ctx, &plan, permissions, resp)
+		return
+	}
+	password := plan.Password.ValueString()
 	uc, err := loginAs(ctx, r.client, plan.Username.ValueString(), password)
 	if err != nil {
 		resp.Diagnostics.AddError("Creating API token failed", err.Error())
@@ -211,12 +264,52 @@ func (r *apiTokenResource) Create(ctx context.Context, req resource.CreateReques
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
+// createForBot makes the token of an owned bot with the provider's own
+// credential: POST /api/v2/tokens with owner_id. There is no login as the bot.
+func (r *apiTokenResource) createForBot(ctx context.Context, plan *apiTokenModel, permissions map[string][]string, resp *resource.CreateResponse) {
+	api, err := r.botAPI()
+	if err != nil {
+		resp.Diagnostics.AddError("Creating API token failed", err.Error())
+		return
+	}
+	t, err := api.createBotToken(ctx, botTokenBody{
+		Title:       plan.Title.ValueString(),
+		ExpiresAt:   plan.ExpiresAt.ValueString(),
+		OwnerID:     plan.BotID.ValueInt64(),
+		Permissions: permissions,
+	})
+	if err != nil {
+		resp.Diagnostics.AddError("Creating API token failed", scrub(err.Error()))
+		return
+	}
+	plan.ID = types.Int64Value(t.ID)
+	plan.Token = types.StringValue(t.Token)
+	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+}
+
 // Read only checks that the token still exists. Nothing else can change on the
 // server, and the value is not shown again, so the state keeps what it has.
 func (r *apiTokenResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state apiTokenModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if !state.BotID.IsNull() {
+		api, err := r.botAPI()
+		if err != nil {
+			resp.Diagnostics.AddError("Reading API token failed", err.Error())
+			return
+		}
+		exists, err := api.botTokenExists(ctx, state.BotID.ValueInt64(), state.ID.ValueInt64())
+		if err != nil {
+			resp.Diagnostics.AddError("Reading API token failed", scrub(err.Error(), state.Token.ValueString()))
+			return
+		}
+		if !exists {
+			resp.State.RemoveResource(ctx)
+		}
 		return
 	}
 
@@ -245,6 +338,16 @@ func (r *apiTokenResource) Delete(ctx context.Context, req resource.DeleteReques
 	var state apiTokenModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
+		return
+	}
+	if !state.BotID.IsNull() {
+		api, err := r.botAPI()
+		if err == nil {
+			err = api.deleteBotToken(ctx, state.BotID.ValueInt64(), state.ID.ValueInt64())
+		}
+		if err != nil {
+			resp.Diagnostics.AddError("Deleting API token failed", scrub(err.Error(), state.Token.ValueString()))
+		}
 		return
 	}
 	password := state.Password.ValueString()
