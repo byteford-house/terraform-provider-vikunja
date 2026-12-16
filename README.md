@@ -538,7 +538,8 @@ delete.
 
 `make testacc` runs `scripts/testacc.sh`, which:
 
-1. starts `vikunja/vikunja:2.8.0` (override with `VIKUNJA_IMAGE`) with an
+1. starts `ghcr.io/go-vikunja/vikunja:2.8.0` (the image of `vikunja/vikunja` on
+   Docker Hub; override with `VIKUNJA_IMAGE`) with an
    in-memory SQLite database, published on a random port of `127.0.0.1`,
 2. registers a user `admin` with a random password through `POST /register`,
 3. runs `go test` with `TF_ACC=1` and `VIKUNJA_ENDPOINT`, `VIKUNJA_USERNAME`,
