@@ -89,10 +89,15 @@ a unit test fails when the two documents differ from the sets the tests use.
 
 ## Resources that log in themselves
 
-- `vikunja_api_token` takes its own `username` and `password` and logs in as that
-  user, whatever the provider uses. Vikunja never lets an API token call
-  `/tokens`, so on an instance without local users make the token in the UI
-  (Settings > API Tokens) and pass it as `api_token`.
+- `vikunja_api_token` in login mode takes its own `username` and `password` and
+  logs in as that user, whatever the provider uses. Vikunja never lets an API
+  token call `/tokens`, so on an instance without local users make the token in
+  the UI (Settings > API Tokens) and pass it as `api_token`.
+- `vikunja_bot_user` and `vikunja_api_token` in bot mode (`bot_id`) need the
+  provider itself to be logged in (`username` and `password`): Vikunja answers
+  HTTP 401 on `/api/v2/user/bots` and `/api/v2/tokens` to an API token, even one
+  with every route-group permission (run against the acceptance container).
+  No Vikunja Pro licence is needed.
 - `vikunja_user` uses `/admin/users` (Vikunja Pro licence, instance admin). With
   an API token it should work for an admin's token that holds the `admin` route
   group permissions. This is inferred from the Vikunja source and **not tested**:
