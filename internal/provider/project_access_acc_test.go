@@ -238,7 +238,7 @@ resource "vikunja_project_user_share" "owner" {
 `, os.Getenv(envUsername)),
 				// Terraform wraps long lines: allow white space and the box
 				// drawing of the error frame between the words.
-				ExpectError: regexp.MustCompile(`409[\s│]+This[\s│]+user[\s│]+already[\s│]+has[\s│]+access[\s│]+to[\s│]+this[\s│]+project`),
+				ExpectError: regexp.MustCompile(`409:?[\s│]+This[\s│]+user[\s│]+already[\s│]+has[\s│]+access[\s│]+to[\s│]+this[\s│]+project`),
 			},
 		},
 	})

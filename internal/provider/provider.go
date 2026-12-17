@@ -186,6 +186,7 @@ func (p *vikunjaProvider) Resources(context.Context) []func() resource.Resource 
 		NewKanbanBucketResource,
 		NewLabelResource,
 		NewUserResource,
+		NewBotUserResource,
 		NewAPITokenResource,
 	}
 }
