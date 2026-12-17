@@ -52,6 +52,7 @@ func TestResourcesAreRegisteredWithValidSchemas(t *testing.T) {
 		"vikunja_kanban_bucket":   false,
 		"vikunja_label":           false,
 		"vikunja_user":            false,
+		"vikunja_bot_user":        false,
 		"vikunja_api_token":       false,
 	}
 	// Vikunja shows a token value only when it creates the token: no import.

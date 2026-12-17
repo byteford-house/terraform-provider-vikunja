@@ -7,7 +7,9 @@
 # It never talks to any other Vikunja instance.
 set -euo pipefail
 
-IMAGE="${VIKUNJA_IMAGE:-vikunja/vikunja:2.8.0}"
+# The same image as vikunja/vikunja on Docker Hub (Vikunja publishes both);
+# ghcr.io is used because Docker Hub refuses the pull on the CI runners.
+IMAGE="${VIKUNJA_IMAGE:-ghcr.io/go-vikunja/vikunja:2.8.0}"
 NAME="tfvikunja-acc-$$"
 GO="${GO:-go}"
 

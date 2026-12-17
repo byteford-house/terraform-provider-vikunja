@@ -7,7 +7,8 @@ with an [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) client.
 Status: early. It has the generated client, provider authentication,
 `vikunja_project` (resource and data source), `vikunja_project_webhook`,
 `vikunja_team`, `vikunja_team_member`, `vikunja_project_share`, `vikunja_user`,
-`vikunja_api_token` and the board-structure resources `vikunja_project_view`,
+`vikunja_bot_user`, `vikunja_api_token` and the board-structure resources
+`vikunja_project_view`,
 `vikunja_kanban_bucket` and `vikunja_label` (docs in `docs/resources/`,
 examples in `examples/resources/`). Other resources come later. It has a
 release pipeline (see [Releases](#releases)) but no release yet, and it is not
@@ -113,12 +114,19 @@ token form of the UI.
 
 ### Which resources need more than the provider's token
 
-- `vikunja_api_token` logs in itself: it takes the `username` and `password` of
+- `vikunja_api_token` in login mode (`username` and `password`) logs in itself: it
+  takes the `username` and `password` of
   the user the token is for (in its own arguments) and calls `POST /login` and
   `PUT /tokens` as that user, whatever the provider is authenticated with.
   Vikunja has no token route that an API token may use (`/tokens` is never
   available to tokens), so this cannot work without a password. On an
   OIDC-only instance make the token in the UI and pass it as `api_token`.
+- `vikunja_bot_user` and `vikunja_api_token` in bot mode (`bot_id`) use the
+  provider's **own credential**, which must be a **login** (`username` and
+  `password` in the provider block): Vikunja answers HTTP 401 to an API token
+  on `/api/v2/user/bots` and `/api/v2/tokens`, whatever route-group permissions
+  it has. See [vikunja_bot_user](#vikunja_bot_user). The user is the bots' owner,
+  so the provider needs the login of a user that is meant to own the bots.
 - `vikunja_user` uses the admin API (`/admin/users`), which needs a Vikunja Pro
   licence with the `admin_panel` feature and an instance admin. From the source
   of Vikunja v2.8.0 (INFERRED, **not tested**: the test container has no
@@ -140,6 +148,7 @@ token form of the UI.
 | `vikunja_team_member`     | `<team_id>/<username>`    | `admin` (the rest replaces the membership) |
 | `vikunja_project_share`   | `<project_id>/<share_id>` | nothing (Vikunja cannot change a link share) |
 | `vikunja_user`            | `<user_id>`               | `is_admin`, `disabled` (the rest replaces the user) |
+| `vikunja_bot_user`        | `<bot_user_id>`           | everything                                |
 | `vikunja_api_token`       | none (see below)          | nothing (Vikunja cannot change a token)   |
 
 Every resource has an `id`; for the ones under a project or team it is the
@@ -330,20 +339,92 @@ Import needs the numeric id. The password is not returned, so it is empty in the
 state after an import; the next apply stores the configured one without
 replacing the user.
 
-### vikunja_api_token
+### vikunja_bot_user
 
-An API token for a user, for software that talks to Vikunja without a password
-(the "login-as-bot" setup). Vikunja creates a token for the user that is logged
-in, so the resource logs in as that user with `username` and `password` and
-calls `PUT /tokens`; reading and deleting log in the same way. That is one login
-per token and per refresh, against Vikunja's limit of 10 logins per minute and
-IP by default (`ratelimit.noauthlimit`); the test container raises it.
+Vikunja's native bot users (`/api/v2/user/bots`): accounts for automation that
+have no email and no password and cannot log in. The user name must start with
+`bot-`; a configuration with any other prefix fails at plan time ("Invalid bot
+user name"). The bot is owned by the user the provider is logged in as, and only
+that user can read, change or delete it and make API tokens for it. Deleting a bot
+deletes its tokens (and everything else that belongs to it).
 
 ```hcl
-resource "vikunja_api_token" "ci" {
-  username = vikunja_user.bot.username
-  password = vikunja_user.bot.password
-  title    = "ci"
+resource "vikunja_bot_user" "hermes" {
+  username = "bot-hermes" # must start with "bot-"
+  name     = "Hermes"     # optional; Vikunja's default (the user name) if unset
+  disabled = false        # optional, status 2 when true
+}
+```
+
+```sh
+terraform import vikunja_bot_user.hermes 7
+```
+
+(also in `examples/resources/vikunja_bot_user/`, and `docs/resources/bot_user.md`)
+
+- **Everything is updated in place** (`PUT /api/v2/user/bots/{bot}` with user
+  name, name and status), including the user name: the id stays. A bot cannot be
+  created disabled, so `disabled = true` creates it and then disables it.
+- Import by the numeric id, for a bot the provider's user owns. A bot that
+  was deleted outside Terraform leaves the state on the next refresh. Vikunja
+  does not say what it answers for a bot that does not exist (403 is documented
+  for one you may not read), so on a 404 or 403 the provider looks for the id in
+  `GET /api/v2/user/bots`, the bots you own: not listed is gone, listed is
+  answered from the list.
+- The v2 routes are called by a small hand-written client
+  (`internal/provider/botapi.go`) that reuses the provider's connection and
+  credential. The generated client comes from the v1 Swagger document, which has
+  neither `/user/bots` nor `owner_id` on the token list, and the v2 document is
+  OpenAPI 3.1, which `tools/convert-spec` does not read; seven small calls did not
+  justify a second generated client.
+
+**What the provider's own credential needs** (run against the acceptance
+container, Vikunja 2.8.0, by `TestAccBotRoutesNeedALogin`; not taken from the
+spec): the calls `GET` and `POST /api/v2/user/bots`, `GET /api/v2/user/bots/{bot}`,
+`GET /api/v2/tokens?owner_id=` and `POST /api/v2/tokens` with `owner_id` all
+answer **HTTP 200/201 to a login** (`username` and `password` of the owner in
+the provider block, the JWT of `POST /login`) and **HTTP 401 to an API token
+that has every permission of `GET /api/v1/routes`** (25 route groups in that
+container). So no choice of route-group permissions makes an API token work:
+the provider for these two resources must use `username` and `password`, not
+`api_token`. This is consistent with Vikunja's source (INFERRED, v2.8.0
+`pkg/models/api_routes.go`): the route groups `tokens` and `user_*` are left out
+of the permissions an API token can be given. A provider configured with an
+`api_token` fails on create with the HTTP 401 and a hint that names this. If the
+provider's user is an OIDC user without a password, it cannot create bots with
+this provider.
+
+**No Vikunja Pro licence is needed:** the acceptance container has none, and
+bots, their tokens, the update and the delete all work there
+(`TestAccBotUserResource`, `TestAccAPITokenForBot`). `vikunja_user` still needs
+Pro.
+
+### vikunja_api_token
+
+An API token for a user, for software that talks to Vikunja without a password.
+It has two modes; **exactly one must be set** (both, or neither, fails at plan
+time):
+
+- **Login mode** (`username` and `password`): the token of that user. This is the
+  mode of v0.2.0 and it is unchanged. Vikunja creates a token for the user that is
+  logged in, so the resource logs in as that user with `username` and `password`
+  and calls `PUT /tokens`; reading and deleting log in the same way. That is one
+  login per token and per refresh, against Vikunja's limit of 10 logins per
+  minute and IP by default (`ratelimit.noauthlimit`); the test container raises
+  it.
+- **Bot mode** (`bot_id`): the token of a bot user (`vikunja_bot_user`) that the
+  provider's user owns. The provider makes it with **its own credential**:
+  `POST /api/v2/tokens` with `owner_id` set to the bot. There is no login as the
+  bot (it has no password) and no `username`/`password` in the resource. The
+  provider's credential must be a login, see [vikunja_bot_user](#vikunja_bot_user).
+  The token is read with `GET /api/v2/tokens?owner_id=<bot>` and deleted with
+  `DELETE /api/v2/tokens/{id}`.
+
+```hcl
+# Bot mode: the name of the attribute is bot_id.
+resource "vikunja_api_token" "hermes" {
+  bot_id = vikunja_bot_user.hermes.id
+  title  = "hermes"
 
   # Route group => permissions; the keys are those of GET /api/v1/routes.
   permissions = {
@@ -354,27 +435,60 @@ resource "vikunja_api_token" "ci" {
   expires_at = "2027-12-31T23:59:59Z" # RFC 3339, required by Vikunja
 }
 
-output "ci_token" {
-  value     = vikunja_api_token.ci.token
+# Login mode.
+resource "vikunja_api_token" "ci" {
+  username = vikunja_user.bot.username
+  password = vikunja_user.bot.password
+  title    = "ci"
+
+  permissions = {
+    tasks    = ["read_all", "update"]
+    projects = ["read_all"]
+  }
+
+  expires_at = "2027-12-31T23:59:59Z"
+}
+
+output "hermes_token" {
+  value     = vikunja_api_token.hermes.token
   sensitive = true
 }
 ```
 
-- The user must be able to log in with a password: users made with
+- `expires_at` and `permissions` are required in both modes. `token` is sensitive
+  and lives in the Terraform state only.
+- In login mode the user must be able to log in with a password: users made with
   `vikunja_user` or by registration can. Vikunja's built-in bot users cannot
-  (they have an owner and no password) and are not supported.
+  (they have an owner and no password): use bot mode for them.
 - Vikunja requires an expiry (`expires_at`) and rejects a token without one; the
   token stops working at that time. Replacing an expired token is a change of
   `expires_at` in the configuration.
-- Vikunja cannot change a token, so every change replaces it: a new token value,
-  and the old token stops working.
+- Vikunja cannot change a token, so every change (`bot_id` included) replaces it:
+  a new token value, and the old token answers HTTP 401 from then on.
 - Vikunja shows the token value only in the answer that creates the token. That
   is why there is **no import**: a token that Terraform did not create cannot be
   brought into the state with its value. Read only checks that the token is
-  still in the user's `GET /tokens`; if it is gone (revoked by hand), the next
-  plan creates a new one.
-- If the user was deleted before the token, Delete cannot log in and fails;
-  remove the token from the state with `terraform state rm`.
+  still listed (in the user's `GET /tokens`, or in the bot's); if it is gone
+  (revoked by hand, or the bot was deleted), the next plan creates a new one. In
+  bot mode a refused list (HTTP 403) is settled by the list of your own bots: a
+  bot that is not yours any more counts as gone, but a bot that is still yours
+  makes it an error, so a wrong credential never drops a token from the state.
+- If the user was deleted before the token (login mode), Delete cannot log in and
+  fails; remove the token from the state with `terraform state rm`. In bot mode
+  deleting the bot deletes its tokens, and Delete of a token whose bot is gone
+  succeeds.
+
+**What the bot-mode acceptance test shows** (`TestAccAPITokenForBot`, Vikunja
+2.8.0): the token of a bot made with the provider's own login answers HTTP 200 to
+`GET /api/v1/projects` (in its permission set) and to `GET /api/v1/user` with the
+bot's user name, not the owner's; `GET /api/v1/labels`, outside the set, answers
+HTTP 401, so the permission set limits it. The token is listed by
+`GET /api/v2/tokens?owner_id=<bot>` and not by the owner's own `GET /api/v1/tokens`
+or `GET /api/v2/tokens`. When the token is replaced, the old value answers HTTP
+401 and is no longer listed. The test library has no `-replace` flag, so the test
+changes `title` (and `expires_at`), which also destroys and creates the token
+(`plancheck` asserts the action is a replace); after destroy the last token
+answers 401 too.
 
 ### Passwords and token values are in the state
 
@@ -538,7 +652,8 @@ delete.
 
 `make testacc` runs `scripts/testacc.sh`, which:
 
-1. starts `vikunja/vikunja:2.8.0` (override with `VIKUNJA_IMAGE`) with an
+1. starts `ghcr.io/go-vikunja/vikunja:2.8.0` (the image of `vikunja/vikunja` on
+   Docker Hub; override with `VIKUNJA_IMAGE`) with an
    in-memory SQLite database, published on a random port of `127.0.0.1`,
 2. registers a user `admin` with a random password through `POST /register`,
 3. runs `go test` with `TF_ACC=1` and `VIKUNJA_ENDPOINT`, `VIKUNJA_USERNAME`,
@@ -554,7 +669,14 @@ user, makes two API tokens for it with `PUT /tokens` (the read-only and the
 read and write set above), configures the provider with only `api_token`, and
 runs a project, a project view, a kanban bucket and a label through create,
 read, update, import and destroy with the write token and a plan with the
-read-only one. `vikunja_user` is not covered by the
+read-only one. `TestAccBotUserResource` runs `vikunja_bot_user` through plan-time
+validation (a user name without `bot-`), create, import, in-place update of user
+name, name and status, and destroy. `TestAccAPITokenForBot` makes a bot and a
+token for it with the provider's own login, and checks the token against the
+container (see `vikunja_bot_user`); `TestAccBotRoutesNeedALogin` calls the bot
+routes with a login and with an API token that has every permission, and
+`TestAccAPITokenModesAreExclusive` checks the plan-time validation of the two
+modes. `vikunja_user` is not covered by the
 acceptance tests: Vikunja's `/admin/users` routes need a Pro licence, which the
 container does not have. Its unit tests run against a fake of those routes
 (`newFakeAPI` in `internal/provider/resources_test.go`).
