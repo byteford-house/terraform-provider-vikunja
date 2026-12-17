@@ -108,9 +108,37 @@ permissions = {
 (`views_buckets*` are the kanban bucket routes, which Vikunja files under
 `projects`.) The data source `vikunja_project` also needs `projects.read_all` to
 find a project by `title`; by `id` it needs only `projects.read_one`. A token
-without a permission is answered with HTTP 401. Other resources need other
-groups; list the keys with `GET /api/v1/routes` (as a logged-in user) or in the
-token form of the UI.
+without a permission is answered with HTTP 401.
+
+The share resources `vikunja_project_user_share` and `vikunja_project_team_share`
+need their own groups, `projects_users` and `projects_teams`. They call only the
+routes below, so the sets are the whole permission list for a token that only
+manages shares (projects and teams made some other way); add them to the sets
+above for a token that also makes the project. The user the token belongs to
+must be an admin of the project, as for any share. The acceptance test makes a
+token from exactly these sets, checks each key against `GET /routes` of a real
+Vikunja, and runs both resources with it.
+
+Read-only (`terraform plan`, `terraform refresh`):
+
+```hcl
+permissions = {
+  projects_teams = ["read_all"]
+  projects_users = ["read_all"]
+}
+```
+
+Read and write (`terraform apply`):
+
+```hcl
+permissions = {
+  projects_teams = ["create", "delete", "read_all", "update"]
+  projects_users = ["create", "delete", "read_all", "update"]
+}
+```
+
+Other resources need other groups; list the keys with `GET /api/v1/routes` (as a
+logged-in user) or in the token form of the UI.
 
 ### Which resources need more than the provider's token
 
@@ -140,16 +168,18 @@ token form of the UI.
 
 ## Resources
 
-| Resource                  | Import id                 | Updated in place                          |
-| ------------------------- | ------------------------- | ----------------------------------------- |
-| `vikunja_project`         | `<project_id>`            | everything                                |
-| `vikunja_project_webhook` | `<project_id>/<webhook_id>` | `events` (the rest replaces the webhook) |
-| `vikunja_team`            | `<team_id>`               | everything                                |
-| `vikunja_team_member`     | `<team_id>/<username>`    | `admin` (the rest replaces the membership) |
-| `vikunja_project_share`   | `<project_id>/<share_id>` | nothing (Vikunja cannot change a link share) |
-| `vikunja_user`            | `<user_id>`               | `is_admin`, `disabled` (the rest replaces the user) |
-| `vikunja_bot_user`        | `<bot_user_id>`           | everything                                |
-| `vikunja_api_token`       | none (see below)          | nothing (Vikunja cannot change a token)   |
+| Resource                     | Import id                   | Updated in place                                    |
+| ---------------------------- | --------------------------- | --------------------------------------------------- |
+| `vikunja_project`            | `<project_id>`              | everything                                          |
+| `vikunja_project_webhook`    | `<project_id>/<webhook_id>` | `events` (the rest replaces the webhook)            |
+| `vikunja_team`               | `<team_id>`                 | everything                                          |
+| `vikunja_team_member`        | `<team_id>/<username>`      | `admin` (the rest replaces the membership)          |
+| `vikunja_project_share`      | `<project_id>/<share_id>`   | nothing (Vikunja cannot change a link share)        |
+| `vikunja_project_user_share` | `<project_id>/<username>`   | `permission` (the rest replaces the share)          |
+| `vikunja_project_team_share` | `<project_id>/<team_id>`    | `permission` (the rest replaces the share)          |
+| `vikunja_user`               | `<user_id>`                 | `is_admin`, `disabled` (the rest replaces the user) |
+| `vikunja_bot_user`           | `<bot_user_id>`             | everything                                          |
+| `vikunja_api_token`          | none (see below)            | nothing (Vikunja cannot change a token)             |
 
 Every resource has an `id`; for the ones under a project or team it is the
 import id above. The numeric ids are also exposed (`webhook_id`, `share_id`,
@@ -273,8 +303,9 @@ user's teams, and treats a team that is not listed as gone.
 
 ### vikunja_project_share
 
-Link shares only (`/projects/{project}/shares`). Sharing a project with a team
-or user is not part of the provider yet.
+Link shares only (`/projects/{project}/shares`). To share a project with a user
+or a team see `vikunja_project_user_share` and `vikunja_project_team_share`
+below.
 
 ```hcl
 resource "vikunja_project_share" "guests" {
@@ -296,6 +327,50 @@ terraform import vikunja_project_share.guests 12/4
 
 Vikunja cannot change a link share: every argument replaces it, and replacing
 it makes a new `hash`, so the old link stops working.
+
+### vikunja_project_user_share and vikunja_project_team_share
+
+Share a project with one user (by user name) or with a team (by id), so that
+they see it in their own Vikunja. This is what lets a bot or a team member see
+a project that somebody else owns.
+
+```hcl
+resource "vikunja_project_user_share" "bot" {
+  project_id = vikunja_project.home.id
+  username   = "bot-dev" # the user must already exist
+  permission = 1         # 0 read only (default), 1 read and write, 2 admin
+}
+
+resource "vikunja_project_team_share" "ops" {
+  project_id = vikunja_project.home.id
+  team_id    = vikunja_team.ops.id
+  # permission defaults to 0, read only
+}
+```
+
+```sh
+terraform import vikunja_project_user_share.bot 12/bot-dev
+terraform import vikunja_project_team_share.ops 12/5
+```
+
+- `permission` is changed in place; `project_id` and `username` / `team_id`
+  replace the share.
+- The provider's user must be an admin of the project (the owner is).
+- The names are not `vikunja_project_share`, which is the link share. A link
+  share is not a user: it has a `hash` and no account.
+- Sharing with the project's owner fails with what Vikunja answers (`HTTP 409:
+  This user already has access to this project.`), as does a user or team that
+  does not exist (`HTTP 404`) or one that already has access (`HTTP 409`). The
+  error shows Vikunja's `message` and nothing else.
+- A team share covers every member of the team, also those added later.
+- Vikunja lists the users and teams a project is shared with, 50 per page; a
+  refresh looks the share up there. A share that is no longer in the list, or a
+  project that no longer exists, is removed from the state.
+- The provider compares user names without regard to case when it looks a share
+  up in the list; the name stays as you wrote it in the configuration.
+- The routes take the user *name* in the last path segment although Vikunja's
+  API description calls it `userID`; `tools/convert-spec` corrects that.
+- The token permissions for both are in "API token permissions" above.
 
 ### vikunja_user
 
@@ -680,6 +755,14 @@ modes. `vikunja_user` is not covered by the
 acceptance tests: Vikunja's `/admin/users` routes need a Pro licence, which the
 container does not have. Its unit tests run against a fake of those routes
 (`newFakeAPI` in `internal/provider/resources_test.go`).
+
+The share tests (`project_access_acc_test.go`) register a second user and look
+at the shared project with that user's own login: `GET /api/v1/projects/<id>`
+(the status code only) answers 403 or 404 before the share, 200 while it exists
+and 403 or 404 again after it is removed. `TestAccProjectShareAPIToken` makes an
+API token from the share sets under "API token permissions", checks their keys
+against `GET /routes`, and runs both share resources with it. The unit tests of
+the shares (`project_access_test.go`) use a fake of the share routes.
 
 The tests refuse to run against any host except `localhost`, `127.0.0.1` or
 `::1`, and nothing in the repo contacts `issues.sandford.house` except

@@ -180,6 +180,8 @@ func (p *vikunjaProvider) Resources(context.Context) []func() resource.Resource 
 		NewTeamResource,
 		NewTeamMemberResource,
 		NewProjectShareResource,
+		NewProjectUserShareResource,
+		NewProjectTeamShareResource,
 		NewProjectViewResource,
 		NewKanbanBucketResource,
 		NewLabelResource,
